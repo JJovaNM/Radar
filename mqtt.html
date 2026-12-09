@@ -3,260 +3,268 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0B7A75">
-<title>Radar Presencia MQTT</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<title>SENTIO</title>
+<meta name="description" content="SENTIO: detección de presencia sin cámaras con radar de 60 GHz, ESP32 y MQTT.">
+<meta name="theme-color" content="#F2EFE7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0C1324" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2321396D'/%3E%3Cpath d='M10 46a22 22 0 0 1 44 0' fill='none' stroke='%23F2EFE7' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M20 46a12 12 0 0 1 24 0' fill='none' stroke='%23F2EFE7' stroke-width='4' stroke-linecap='round' opacity='.55'/%3E%3Ccircle cx='38' cy='27' r='5' fill='%23FF7A59'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <style>
-/* Layout: una columna tipo panel de monitoreo; el estado manda, el mapa del radar lo explica, los ajustes quedan al final. */
+/* SENTIO · identidad: un instrumento de medición. Papel cálido y tinta azul (como la presentación),
+   un "visor" de radar como pieza central y lecturas en tipografía monoespaciada. */
 :root {
-  --bg: #F3F5F4;
-  --panel: #FFFFFF;
-  --line: #D9E0DE;
-  --fg: #16201F;
-  --muted: #5C6B69;
-  --accent: #0B7A75;        /* verde azulado de radar */
-  --accent-soft: #D6EDEB;
-  --cono: rgba(11, 122, 117, 0.10);
-  --anillo: #B7C4C1;
-  --mov: #1E8A4C;
-  --quieto: #2463B0;
-  --alerta: #C62F2F;
-  --alerta-soft: #FBE3E1;
-  --otro: #8C9A98;
-  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
-  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
-  --font-num: "JetBrains Mono", ui-monospace, "Consolas", monospace;
-  --r: 14px;
+  --bg: #F2EFE7;          /* papel */
+  --surface: #FBFAF6;
+  --ink: #111A2E;         /* tinta */
+  --muted: #5F6678;
+  --line: #DCD6C8;
+  --brand: #21396D;       /* azul de la presentación */
+  --brand-ink: #F2EFE7;
+  --scope: #17284D;       /* fondo del visor */
+  --scope-line: rgba(242, 239, 231, 0.16);
+  --scope-text: rgba(242, 239, 231, 0.62);
+  --scope-fov: rgba(140, 170, 255, 0.10);
+  --sweep: rgba(140, 170, 255, 0.30);
+  --mov: #1E9D63;
+  --quieto: #6B55E0;
+  --alerta: #E2553B;
+  --alerta-soft: #FBE4DC;
+  --otro: #9AA3B5;
+  --chispa: #FF7A59;      /* punto del logotipo */
+  --ok: #1E9D63;
+  --off: #C2BCAD;
+  --f-marca: "Unbounded", "Segoe UI", system-ui, sans-serif;
+  --f-texto: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-num: "IBM Plex Mono", ui-monospace, "Consolas", monospace;
+  --r: 18px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0F1514; --panel: #172120; --line: #2A3735; --fg: #E6EEEC; --muted: #93A4A1;
-    --accent: #3BB8AF; --accent-soft: #163B39; --cono: rgba(59, 184, 175, 0.12); --anillo: #3A4A48;
-    --mov: #4CC27F; --quieto: #5B9BE6; --alerta: #F0605A; --alerta-soft: #3A1B1A; --otro: #6F807D;
+    --bg: #0C1324; --surface: #121B31; --ink: #ECEEF4; --muted: #8E97AD; --line: #232E4A;
+    --brand: #8FA8FF; --brand-ink: #0C1324; --scope: #0A1022; --scope-line: rgba(200, 212, 255, 0.14);
+    --scope-text: rgba(220, 228, 255, 0.55); --scope-fov: rgba(143, 168, 255, 0.09); --sweep: rgba(143, 168, 255, 0.26);
+    --mov: #47D28E; --quieto: #A495FF; --alerta: #FF7158; --alerta-soft: #3A1A1A; --otro: #6E7891;
+    --ok: #47D28E; --off: #39445F;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0F1514; --panel: #172120; --line: #2A3735; --fg: #E6EEEC; --muted: #93A4A1;
-  --accent: #3BB8AF; --accent-soft: #163B39; --cono: rgba(59, 184, 175, 0.12); --anillo: #3A4A48;
-  --mov: #4CC27F; --quieto: #5B9BE6; --alerta: #F0605A; --alerta-soft: #3A1B1A; --otro: #6F807D;
+  --bg: #0C1324; --surface: #121B31; --ink: #ECEEF4; --muted: #8E97AD; --line: #232E4A;
+  --brand: #8FA8FF; --brand-ink: #0C1324; --scope: #0A1022; --scope-line: rgba(200, 212, 255, 0.14);
+  --scope-text: rgba(220, 228, 255, 0.55); --scope-fov: rgba(143, 168, 255, 0.09); --sweep: rgba(143, 168, 255, 0.26);
+  --mov: #47D28E; --quieto: #A495FF; --alerta: #FF7158; --alerta-soft: #3A1A1A; --otro: #6E7891;
+  --ok: #47D28E; --off: #39445F;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
 body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.45;
+  margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f-texto); font-size: 15px; line-height: 1.45;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 12px 32px;
+  padding-block: max(14px, env(safe-area-inset-top, 0px)) max(28px, env(safe-area-inset-bottom, 0px));
 }
-.app { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-h1 { font-family: var(--font-display); font-weight: 700; font-size: 1.35rem; margin: 0; letter-spacing: -0.01em; }
-h1 small { display: block; font-family: var(--font-body); font-weight: 500; font-size: 0.78rem; color: var(--muted); letter-spacing: 0; }
-.conexion { display: flex; align-items: center; gap: 8px; }
-.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 600; padding: 4px 10px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
-.chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-.chip.off { background: var(--line); color: var(--muted); }
-button { font: inherit; font-weight: 600; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--fg);
-  padding: 10px 14px; cursor: pointer; min-height: 44px; }
-button.primario { background: var(--accent); border-color: var(--accent); color: var(--bg); }
-button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.app { max-width: 640px; margin: 0 auto; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 
-.estado { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 16px 14px;
-  border-left: 8px solid var(--muted); display: flex; flex-direction: column; gap: 8px; }
-.estado.mov { border-left-color: var(--mov); }
-.estado.quieto { border-left-color: var(--quieto); }
-.estado.alerta { border-left-color: var(--alerta); background: var(--alerta-soft); }
-.estado-titulo { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.6rem, 7vw, 2.1rem); line-height: 1.05; margin: 0; }
-.estado.mov .estado-titulo { color: var(--mov); }
-.estado.quieto .estado-titulo { color: var(--quieto); }
-.estado.alerta .estado-titulo { color: var(--alerta); }
-.estado.nadie .estado-titulo { color: var(--muted); }
-.quieto-fila { display: flex; justify-content: space-between; gap: 8px; font-size: 0.9rem; color: var(--muted); flex-wrap: wrap; }
-.quieto-fila b { font-family: var(--font-num); color: var(--fg); font-weight: 500; }
-.barra { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
-.barra > i { display: block; height: 100%; width: 0%; background: var(--quieto); transition: width .3s; }
-.estado.alerta .barra > i { background: var(--alerta); }
-#silenciar { align-self: flex-start; }
+/* ---------- Marca ---------- */
+.marca { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.marca .btn { flex: none; }
+.logo { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.logo svg { width: 44px; height: 44px; flex: none; }
+.logo h1 { margin: 0; font-family: var(--f-marca); font-weight: 700; font-size: 1.55rem; letter-spacing: 0.14em; line-height: 1; color: var(--brand); }
+.logo p { margin: 4px 0 0; font-size: 0.8rem; color: var(--muted); letter-spacing: 0.02em; }
+.btn { font: inherit; font-weight: 600; font-size: 0.9rem; border-radius: 999px; border: 1.5px solid var(--brand); background: transparent;
+  color: var(--brand); padding: 9px 16px; min-height: 44px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.btn.lleno { background: var(--brand); color: var(--brand-ink); }
+.btn svg { width: 16px; height: 16px; }
+.btn:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--chispa); outline-offset: 2px; }
 
-.cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.cifra { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; min-width: 0; }
-.cifra span { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
-.cifra b { font-family: var(--font-num); font-weight: 500; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
-.cifra b small { font-size: 0.8rem; color: var(--muted); }
+.etiqueta { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+/* ---------- Conexión: una frase en lenguaje sencillo ---------- */
+.conexion { display: flex; align-items: center; gap: 8px; margin: -4px 0 0; font-size: 0.85rem; font-weight: 500; color: var(--muted); }
+.conexion .punto { width: 9px; height: 9px; border-radius: 50%; background: var(--off); flex: none; }
+.conexion[data-s="ok"] { color: var(--ink); }
+.conexion[data-s="ok"] .punto { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 20%, transparent); }
+.conexion[data-s="espera"] .punto { background: var(--quieto); }
+.conexion[data-s="mal"] { color: var(--alerta); }
+.conexion[data-s="mal"] .punto { background: var(--alerta); }
 
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.panel h2 { font-family: var(--font-display); font-size: 0.95rem; font-weight: 500; margin: 0; display: flex; justify-content: space-between; gap: 8px; }
-.panel h2 em { font-style: normal; font-family: var(--font-body); font-size: 0.78rem; color: var(--muted); font-weight: 500; }
-canvas { width: 100%; display: block; }
-#mapa { aspect-ratio: 1 / 0.75; max-width: 100%; }
-#grafica { height: 120px; }
-.leyenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.78rem; color: var(--muted); }
-.leyenda i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+/* ---------- Visor (pieza central) ---------- */
+.visor { background: var(--scope); border-radius: 24px; padding: 18px 18px 14px; color: #F2EFE7; position: relative; overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06); }
+.visor.alerta { box-shadow: inset 0 0 0 3px var(--alerta); }
+.visor-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.estado-txt { margin: 0; font-family: var(--f-marca); font-weight: 700; font-size: clamp(1.35rem, 6vw, 2rem); letter-spacing: 0.02em; line-height: 1.05; }
+.estado-sub { margin: 6px 0 0; font-size: 0.85rem; color: var(--scope-text); }
+.visor .marca-estado { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 10px; vertical-align: 0.2em; background: var(--otro); }
+.visor[data-e="mov"] .marca-estado { background: var(--mov); box-shadow: 0 0 0 6px color-mix(in srgb, var(--mov) 25%, transparent); }
+.visor[data-e="quieto"] .marca-estado { background: var(--quieto); box-shadow: 0 0 0 6px color-mix(in srgb, var(--quieto) 25%, transparent); }
+.visor[data-e="alerta"] .marca-estado { background: var(--alerta); box-shadow: 0 0 0 6px color-mix(in srgb, var(--alerta) 30%, transparent); animation: latido 1s ease-in-out infinite; }
+@keyframes latido { 50% { transform: scale(1.35); } }
+.montaje { font-family: var(--f-num); font-size: 0.72rem; color: var(--scope-text); border: 1px solid var(--scope-line); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+#mapa { width: 100%; display: block; aspect-ratio: 1 / 0.6; max-width: 100%; margin-top: 8px; }
+.leyenda { display: flex; gap: 6px 14px; flex-wrap: wrap; font-size: 0.75rem; color: var(--scope-text); }
+.leyenda i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.leyenda i.anillo { background: transparent !important; border: 2px solid var(--otro); }
 
-.vitales { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.vitales div { font-size: 0.85rem; color: var(--muted); }
-.vitales b { display: block; font-family: var(--font-num); font-size: 1.15rem; color: var(--fg); font-weight: 500; }
+/* Medidor de inmovilidad: barra de segmentos */
+.medidor { margin-top: 14px; display: grid; gap: 6px; }
+.medidor-fila { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--scope-text); gap: 8px; flex-wrap: wrap; }
+.medidor-fila b { font-family: var(--f-num); color: #F2EFE7; font-weight: 600; }
+.segmentos { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; height: 12px; }
+.segmentos i { border-radius: 2px; background: rgba(242, 239, 231, 0.12); transition: background .25s; }
+.segmentos i.on { background: var(--quieto); }
+.visor[data-e="alerta"] .segmentos i.on { background: var(--alerta); }
+#silenciar { margin-top: 12px; border-color: var(--alerta); color: #fff; background: var(--alerta); }
 
-#eventos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; }
-#eventos li { display: flex; gap: 10px; }
-#eventos time { font-family: var(--font-num); color: var(--muted); font-size: 0.8rem; flex: none; }
-#eventos .alerta { color: var(--alerta); font-weight: 600; }
+/* ---------- Lecturas ---------- */
+.lecturas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.lectura { padding: 12px 14px 14px; min-width: 0; }
+.lectura + .lectura { border-left: 1px solid var(--line); }
+.lectura b { display: block; font-family: var(--f-num); font-weight: 600; font-size: clamp(1.5rem, 6.5vw, 2.1rem); line-height: 1.1; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.lectura b small { font-size: 0.5em; color: var(--muted); font-weight: 500; margin-left: 2px; }
 
-details.panel summary { font-family: var(--font-display); font-weight: 500; cursor: pointer; min-height: 32px; display: flex; align-items: center; }
-.ajustes { display: grid; grid-template-columns: 1fr; gap: 12px; padding-top: 6px; }
-.ajustes label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--muted); font-weight: 500; }
-.ajustes label.check { flex-direction: row; align-items: center; gap: 10px; color: var(--fg); }
-select, input[type="checkbox"], input[type="text"] { font: inherit; }
-select, input[type="text"] { padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); min-height: 44px; }
-input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
+/* ---------- Paneles ---------- */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; min-width: 0; }
+
+/* Ajustes */
+details.panel summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; min-height: 32px; font-weight: 600; }
+details.panel summary::-webkit-details-marker { display: none; }
+details.panel summary::after { content: "+"; font-family: var(--f-num); font-size: 1.2rem; color: var(--brand); }
+details[open].panel summary::after { content: "–"; }
+.ajustes { display: grid; gap: 14px; padding-top: 12px; }
+.ajustes label { display: grid; gap: 5px; font-size: 0.84rem; color: var(--muted); font-weight: 500; }
+.ajustes label.check { display: flex; align-items: center; gap: 10px; color: var(--ink); }
+select { font: inherit; font-size: 0.92rem; padding: 9px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); min-height: 44px; width: 100%; }
+input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); flex: none; }
 .fila-botones { display: flex; gap: 10px; flex-wrap: wrap; }
 
-.aviso { background: var(--accent-soft); color: var(--fg); border-radius: var(--r); padding: 12px 14px; font-size: 0.88rem; }
-.aviso b { color: var(--accent); }
-.pie { font-size: 0.75rem; color: var(--muted); text-align: center; }
-@media (prefers-reduced-motion: reduce) { .barra > i { transition: none; } }
+.aviso { background: var(--alerta-soft); border: 1px solid color-mix(in srgb, var(--alerta) 40%, transparent); color: var(--ink); border-radius: var(--r); padding: 12px 14px; font-size: 0.88rem; }
+.pie { text-align: center; font-size: 0.75rem; color: var(--muted); margin: 6px 0 0; }
+.pie b { font-family: var(--f-marca); letter-spacing: 0.12em; color: var(--brand); font-weight: 500; }
+@media (prefers-reduced-motion: reduce) { .visor[data-e="alerta"] .marca-estado { animation: none; } }
 </style>
-
 <script src="https://unpkg.com/mqtt@5.15.0/dist/mqtt.min.js"></script>
 </head>
 <body>
 <div class="app">
-  <header>
-    <h1>Radar Presencia<small>HLK-LD6002B · 60 GHz · ESP32 por Wi-Fi y MQTT</small></h1>
-    <div class="conexion">
-      <span id="chip" class="chip off">Sin conectar</span>
-      <button id="btnConectar" class="primario" type="button">Conectar</button>
+  <header class="marca">
+    <div class="logo">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="16" fill="var(--brand)"/>
+        <path d="M10 46a22 22 0 0 1 44 0" fill="none" stroke="var(--brand-ink)" stroke-width="4" stroke-linecap="round"/>
+        <path d="M20 46a12 12 0 0 1 24 0" fill="none" stroke="var(--brand-ink)" stroke-width="4" stroke-linecap="round" opacity=".55"/>
+        <circle cx="38" cy="27" r="5" fill="var(--chispa)"/>
+      </svg>
+      <h1>SENTIO</h1>
     </div>
+    <button id="btnConectar" class="btn" type="button" aria-live="polite">Pausar</button>
   </header>
 
-  <div id="avisoBT" class="aviso" hidden></div>
+  <p id="conexion" class="conexion" data-s="espera" aria-live="polite"><span class="punto"></span><span id="enlaceTxt">Conectando…</span></p>
+  <div id="aviso" class="aviso" hidden></div>
 
-  <section id="tarjetaEstado" class="estado nadie" aria-live="polite">
-    <p id="estadoTitulo" class="estado-titulo">SIN DATOS</p>
-    <div class="quieto-fila"><span>Tiempo sin moverse: <b id="tQuieto">--</b></span><span>Alerta a los <b id="tUmbral">1 min</b></span></div>
-    <div class="barra" aria-hidden="true"><i id="barraQuieto"></i></div>
-    <button id="silenciar" type="button" hidden>Silenciar alarma</button>
-  </section>
-
-  <section class="cifras">
-    <div class="cifra"><span>Personas</span><b id="nPersonas">0</b></div>
-    <div class="cifra"><span>Distancia</span><b id="distancia">--</b></div>
-    <div class="cifra"><span>Entradas</span><b id="entradas">0</b></div>
-  </section>
-
-  <section class="panel">
-    <h2>Vista desde arriba <em id="mapaNota">radar en la pared</em></h2>
-    <canvas id="mapa" aria-label="Mapa con la posición de las personas frente al radar"></canvas>
-    <div class="leyenda">
-      <span><i style="background:var(--mov)"></i>Se mueve</span>
-      <span><i style="background:var(--quieto)"></i>Quieta</span>
-      <span><i style="background:var(--alerta)"></i>Alerta</span>
-      <span><i style="background:var(--otro)"></i>Otra persona</span>
-    </div>
-  </section>
-
-  <section class="panel">
-    <h2>Distancia al radar <em>último minuto, en metros</em></h2>
-    <canvas id="grafica" aria-label="Gráfica de la distancia de la persona al radar en el último minuto"></canvas>
-  </section>
-
-  <section class="panel vitales" aria-label="Signos vitales">
-    <div>Pulso<b id="pulso">--</b></div>
-    <div>Respiración<b id="resp">--</b></div>
-    <div style="grid-column:1/-1;font-size:.78rem">Solo aparecen con el radar HLK-LD6002 de signos vitales.</div>
-  </section>
-
-  <section class="panel">
-    <h2>Eventos</h2>
-    <ul id="eventos"><li><time>--:--</time><span>Conecta el radar o prueba el modo demo.</span></li></ul>
-  </section>
-
-  <details class="panel">
-    <summary>Ajustes</summary>
-    <div class="ajustes">
-      <label for="umbral">Alerta cuando la persona no se mueve durante
-        <select id="umbral">
-          <option value="20">20 segundos (demostración)</option>
-          <option value="60" selected>1 minuto</option>
-          <option value="300">5 minutos</option>
-          <option value="900">15 minutos</option>
-          <option value="1800">30 minutos</option>
-        </select>
-      </label>
-      <label for="montaje">Cómo está colocado el radar
-        <select id="montaje">
-          <option value="pared">En la pared o la mesa (vertical)</option>
-          <option value="techo">En el techo (mirando al piso)</option>
-        </select>
-      </label>
-      <label for="ejes">Ejes del mapa (si el punto no se mueve como la persona)
-        <select id="ejes">
-          <option value="auto">Automático</option>
-          <option value="xz">x · z</option><option value="zx">z · x</option>
-          <option value="xy">x · y</option><option value="yx">y · x</option>
-          <option value="yz">y · z</option><option value="zy">z · y</option>
-        </select>
-      </label>
-      <label class="check" for="invertir"><input id="invertir" type="checkbox">Voltear izquierda y derecha</label>
-      <label class="check" for="sonido"><input id="sonido" type="checkbox" checked>Sonido y vibración en la alerta</label>
-      <label for="tema">Tema MQTT del radar (igual que TEMA_BASE en el ESP32)
-        <input id="tema" type="text" autocomplete="off" spellcheck="false">
-      </label>
-      <div class="fila-botones">
-        <button id="btnDemo" type="button">Modo demo</button>
-        <button id="btnLimpiar" type="button">Reiniciar contadores</button>
+    <section id="visor" class="visor" data-e="nadie" aria-live="polite">
+      <div class="visor-cab">
+        <div>
+          <p class="estado-txt"><span class="marca-estado"></span><span id="estadoTitulo">Esperando datos</span></p>
+          <p id="estadoSub" class="estado-sub">Conectando con el radar…</p>
+        </div>
+        <span id="mapaNota" class="montaje">radar en la pared</span>
       </div>
-    </div>
-  </details>
+      <canvas id="mapa" role="img" aria-label="Vista desde arriba con la posición de las personas frente al radar"></canvas>
+      <div class="leyenda">
+        <span><i style="background:var(--mov)"></i>Se mueve</span>
+        <span><i style="background:var(--quieto)"></i>Quieta</span>
+        <span><i style="background:var(--alerta)"></i>Alerta</span>
+        <span><i class="anillo"></i>Otra persona</span>
+      </div>
+      <div class="medidor">
+        <div class="medidor-fila"><span>Tiempo sin moverse <b id="tQuieto">--</b></span><span>Alerta a los <b id="tUmbral">1 min</b></span></div>
+        <div id="segmentos" class="segmentos" aria-hidden="true"></div>
+      </div>
+      <button id="silenciar" class="btn" type="button" hidden>Silenciar alarma</button>
+    </section>
 
-  <p class="pie">Proyecto de Ingeniería en Sistemas Computacionales · Radar → UART → ESP32 → Wi-Fi → broker MQTT → celular</p>
+    <section class="lecturas" aria-label="Lecturas">
+      <div class="lectura"><span class="etiqueta">Personas</span><b id="nPersonas">0</b></div>
+      <div class="lectura"><span class="etiqueta">Distancia</span><b id="distancia">--</b></div>
+      <div class="lectura"><span class="etiqueta">Entradas</span><b id="entradas">0</b></div>
+    </section>
+    <details class="panel">
+      <summary>Ajustes del sensor</summary>
+      <div class="ajustes">
+        <label for="umbral">Avisar cuando la persona no se mueve durante
+          <select id="umbral">
+            <option value="20">20 segundos (demostración)</option>
+            <option value="60" selected>1 minuto</option>
+            <option value="300">5 minutos</option>
+            <option value="900">15 minutos</option>
+            <option value="1800">30 minutos</option>
+          </select>
+        </label>
+        <label for="montaje">Cómo está colocado el radar
+          <select id="montaje">
+            <option value="pared">En la pared o la mesa (vertical)</option>
+            <option value="techo">En el techo (mirando al piso)</option>
+          </select>
+        </label>
+        <label class="check" for="sonido"><input id="sonido" type="checkbox" checked>Sonido y vibración en la alerta</label>
+        <div class="fila-botones">
+          <button id="btnDemo" class="btn" type="button">Modo demo</button>
+          <button id="btnLimpiar" class="btn" type="button">Reiniciar contadores</button>
+        </div>
+      </div>
+    </details>
+
+  <p class="pie"><b>SENTIO</b> · ITS Huetamo · Ingeniería en Sistemas Computacionales · Sistemas Programables</p>
 </div>
 
 <script>
 (() => {
   "use strict";
-  // ---------- MQTT: broker público de HiveMQ por WebSocket seguro (la página está en https) ----------
+  // ---------- MQTT: broker público de HiveMQ por WebSocket seguro ----------
   const BROKER = "wss://broker.hivemq.com:8884/mqtt";
-  const TEMA_POR_DEFECTO = "itshuetamo/radar-presencia/jjovanm";   // igual que TEMA_BASE en radar_mqtt.ino
+  const TEMA = "itshuetamo/radar-presencia/jjovanm";   // igual que TEMA_BASE en radar_mqtt.ino
 
-  // ---------- Parámetros del seguimiento (mismos que la app de computadora) ----------
+  // ---------- Calibración del mapa (se fija una vez al instalar el radar) ----------
+  const EJES = "auto";        // "auto" o un par: "xz", "zx", "xy", "yx", "yz", "zy"
+  const INVERTIR = false;     // true si el punto se mueve al lado contrario de la persona
+
+  // ---------- Parámetros del seguimiento ----------
   const ALCANCE = 3.0, UMBRAL_MOV = 0.15, VENT_MOV = 1.5, SIN_PERSONA = 2.0, RECORRIDO = 10;
-  const VENT_DIST = 60, SALTO_MAX = 0.8, CONFIRMAR = 0.5, OLVIDAR = 1.2, SUAV = 0.35, VENT_CONTEO = 1.5;
+  const SALTO_MAX = 0.8, CONFIRMAR = 0.5, OLVIDAR = 1.2, SUAV = 0.35, VENT_CONTEO = 1.5;
+  const SIN_DATOS = 3.0, N_SEG = 24;
 
   const $ = (id) => document.getElementById(id);
   const ahora = () => performance.now() / 1000;
-  const hora = () => new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const hora = () => new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
   const fmt = (s) => { s = Math.floor(s); return s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s` : `${s} s`; };
   const dist3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // ---------- Ajustes guardados en este celular ----------
+  $("segmentos").innerHTML = "<i></i>".repeat(N_SEG);
+  const segs = [...$("segmentos").children];
+
+  // ---------- Ajustes guardados en este equipo ----------
   const leer = (k, d) => { try { const v = localStorage.getItem("radar." + k); return v === null ? d : JSON.parse(v); } catch { return d; } };
   const guardar = (k, v) => { try { localStorage.setItem("radar." + k, JSON.stringify(v)); } catch { /* sin almacenamiento */ } };
-  const cfg = { umbral: leer("umbral", 60), montaje: leer("montaje", "pared"), ejes: leer("ejes", "auto"), invertir: leer("invertir", false), sonido: leer("sonido", true), tema: leer("tema", TEMA_POR_DEFECTO) };
-  $("umbral").value = String(cfg.umbral); $("montaje").value = cfg.montaje; $("ejes").value = cfg.ejes;
-  $("invertir").checked = cfg.invertir; $("sonido").checked = cfg.sonido; $("tema").value = cfg.tema;
-  for (const k of ["umbral", "montaje", "ejes"]) $(k).addEventListener("change", (e) => { cfg[k] = k === "umbral" ? Number(e.target.value) : e.target.value; guardar(k, cfg[k]); });
-  for (const k of ["invertir", "sonido"]) $(k).addEventListener("change", (e) => { cfg[k] = e.target.checked; guardar(k, cfg[k]); });
+  const cfg = { umbral: leer("umbral", 60), montaje: leer("montaje", "pared"), sonido: leer("sonido", true) };
+  $("umbral").value = String(cfg.umbral); $("montaje").value = cfg.montaje; $("sonido").checked = cfg.sonido;
+  for (const k of ["umbral", "montaje"]) $(k).addEventListener("change", (e) => { cfg[k] = k === "umbral" ? Number(e.target.value) : e.target.value; guardar(k, cfg[k]); });
+  $("sonido").addEventListener("change", (e) => { cfg.sonido = e.target.checked; guardar("sonido", cfg.sonido); });
 
   // ---------- Estado y seguimiento de personas ----------
   let sigId = 1;
   const E = {};
   function reiniciar() {
-    Object.assign(E, { pistas: [], principal: null, posiciones: [], distancias: [], hist: [], presente: false, moviendose: false,
+    Object.assign(E, { pistas: [], principal: null, posiciones: [], hist: [], presente: false, moviendose: false,
       ultimoObj: null, ultimoMov: null, personas: 0, otros: [], entradas: 0, alerta: false, pulso: null, resp: null, ultimoDato: null });
   }
   reiniciar();
 
-  const eventos = [];
-  function evento(texto, alerta = false) {
-    eventos.unshift({ t: hora(), texto, alerta });
-    eventos.length = Math.min(eventos.length, 6);
-    $("eventos").innerHTML = eventos.map((e) => `<li><time>${e.t}</time><span class="${e.alerta ? "alerta" : ""}">${e.texto}</span></li>`).join("");
-  }
 
   function agregarPos(t, objs) {
     E.ultimoDato = t;
@@ -278,7 +286,7 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent);
     while (E.hist.length && t - E.hist[0][0] > VENT_CONTEO) E.hist.shift();
     const conteos = E.hist.map((h) => h[1]).sort((a, b) => a - b);
     const estable = conteos[Math.floor(conteos.length / 2)];
-    if (estable > 0) { if (estable !== E.personas && E.presente) evento(`Personas detectadas: ${estable}`); E.personas = estable; }
+    if (estable > 0) E.personas = estable;
 
     let prin = conf.find((p) => p.id === E.principal);
     if (!prin && conf.length) {
@@ -287,10 +295,9 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent);
       E.principal = prin.id;
     }
     if (prin) {
-      if (!E.presente) { E.presente = true; E.entradas++; E.ultimoMov = t; evento("Entró una persona"); }
+      if (!E.presente) { E.presente = true; E.entradas++; E.ultimoMov = t; }
       E.ultimoObj = t;
       E.posiciones.push([t, ...prin.pos]);
-      E.distancias.push([t, Math.hypot(...prin.pos)]);
       E.otros = conf.filter((p) => p !== prin).slice(0, Math.max(0, E.personas - 1)).map((p) => p.pos);
     } else E.otros = [];
     actualizar(t);
@@ -299,10 +306,9 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent);
   function actualizar(t) {
     if (E.presente && (E.ultimoObj === null || t - E.ultimoObj > SIN_PERSONA)) {
       Object.assign(E, { presente: false, moviendose: false, personas: 0, otros: [], principal: null, posiciones: [], alerta: false });
-      detenerAlarma(); evento("La persona salió");
+      detenerAlarma();
     }
     while (E.posiciones.length && t - E.posiciones[0][0] > RECORRIDO) E.posiciones.shift();
-    while (E.distancias.length && t - E.distancias[0][0] > VENT_DIST) E.distancias.shift();
     if (!E.presente) return;
     const rec = E.posiciones.filter((p) => t - p[0] <= VENT_MOV);
     if (rec.length >= 2) {
@@ -311,13 +317,14 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent);
       if (E.moviendose) E.ultimoMov = t;
     }
     const q = quieto(t);
-    if (q >= cfg.umbral && !E.alerta) { E.alerta = true; evento(`ALERTA: ${fmt(q)} sin moverse`, true); iniciarAlarma(); }
-    else if (q < cfg.umbral && E.alerta) { E.alerta = false; detenerAlarma(); evento("La persona volvió a moverse"); }
+    if (q >= cfg.umbral && !E.alerta) { E.alerta = true; iniciarAlarma(); }
+    else if (q < cfg.umbral && E.alerta) { E.alerta = false; detenerAlarma(); }
   }
   const quieto = (t) => (E.presente && E.ultimoMov !== null ? Math.max(0, t - E.ultimoMov) : 0);
 
-  // ---------- Líneas que manda el ESP32 ----------
+  // ---------- Mensajes del ESP32 ----------
   function procesarLinea(linea) {
+    if (linea.startsWith("#")) return;   // diagnóstico del ESP32: no se muestra
     const p = linea.trim().split(",");
     const t = ahora();
     if (p[0] === "OBJ" && p.length >= 3) {
@@ -329,53 +336,49 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent);
     } else if (p[0] === "DATA" && p.length === 5) {
       const hr = Number(p[1]), br = Number(p[2]);
       E.pulso = hr >= 0 ? hr : null; E.resp = br >= 0 ? br : null;
+      E.ultimoDato = t;
     }
   }
 
   // ---------- Conexión MQTT ----------
-  // Temas: <tema>/datos (líneas OBJ y DATA), <tema>/estado ("en linea"/"desconectado"), <tema>/diag (estadísticas)
-  let cliente = null, manualDesconexion = false, radarEnLinea = false;
-  function chip(texto, activo) { const c = $("chip"); c.textContent = texto; c.classList.toggle("off", !activo); }
-  function aviso(html) { const a = $("avisoBT"); a.hidden = !html; if (html) a.innerHTML = html; }
+  // Temas: <tema>/datos (OBJ y DATA) y <tema>/estado ("en linea" / "desconectado")
+  let cliente = null, pausado = false, radarEnLinea = false, enlace = "conectando";
+  function aviso(html) { const a = $("aviso"); a.hidden = !html; if (html) a.innerHTML = html; }
   const conectado = () => !!(cliente && cliente.connected);
 
+  function botonConexion() {
+    const b = $("btnConectar");
+    b.textContent = pausado || demoTimer ? "Reanudar" : "Pausar";
+    b.classList.toggle("lleno", pausado || !!demoTimer);
+  }
   function conectar() {
-    if (cliente) { manualDesconexion = true; cliente.end(true); cliente = null; radarEnLinea = false;
-      chip("Sin conectar", false); $("btnConectar").textContent = "Conectar"; evento("Desconectado del broker"); return; }
-    if (typeof mqtt === "undefined") { aviso("<b>No se cargó la biblioteca MQTT.</b> Revisa que el celular tenga internet y recarga la página."); return; }
-    detenerDemo();
-    manualDesconexion = false;
-    const tema = cfg.tema.replace(/\/+$/, "");
-    chip("Conectando…", true); $("btnConectar").textContent = "Desconectar";
+    if (typeof mqtt === "undefined") { enlace = "sinlib"; aviso("<b>No se cargó la biblioteca MQTT.</b> Revisa la conexión a internet y recarga la página."); return; }
+    detenerDemo(false);
+    pausado = false; enlace = "conectando"; radarEnLinea = false; botonConexion();
+    const tema = TEMA;
     cliente = mqtt.connect(BROKER, {
-      clientId: "web-" + Math.random().toString(16).slice(2, 10),
+      clientId: "sentio-" + Math.random().toString(16).slice(2, 10),
       clean: true, keepalive: 30, reconnectPeriod: 3000, connectTimeout: 10000,
     });
     cliente.on("connect", () => {
-      aviso("");
-      cliente.subscribe([tema + "/datos", tema + "/estado", tema + "/diag"], { qos: 0 });
-      chip(radarEnLinea ? "Radar en línea" : "Broker conectado", true);
-      evento("Conectado al broker MQTT");
+      aviso(""); enlace = "broker";
+      cliente.subscribe([tema + "/datos", tema + "/estado"], { qos: 0 });
       pedirPantallaEncendida();
     });
     cliente.on("message", (t, msg) => {
       const texto = msg.toString();
       if (t === tema + "/datos") { for (const l of texto.split("\n")) if (l.trim()) procesarLinea(l); }
-      else if (t === tema + "/estado") {
-        const enLinea = texto.trim() === "en linea";
-        if (enLinea !== radarEnLinea) evento(enLinea ? "Radar en línea" : "El radar se desconectó (sin Wi-Fi o apagado)", !enLinea);
-        radarEnLinea = enLinea; chip(enLinea ? "Radar en línea" : "Radar desconectado", enLinea);
-      }
+      else if (t === tema + "/estado") radarEnLinea = texto.trim() === "en linea";
     });
-    cliente.on("reconnect", () => { if (!manualDesconexion) chip("Reconectando…", true); });
-    cliente.on("offline", () => { if (!manualDesconexion) { chip("Sin internet", false); evento("Se perdió la conexión con el broker, reintentando…"); } });
-    cliente.on("error", (err) => aviso(`<b>Error de MQTT:</b> ${err && err.message ? err.message : err}. Revisa la conexión a internet del celular.`));
+    cliente.on("reconnect", () => { if (!pausado) enlace = "conectando"; });
+    cliente.on("offline", () => { if (!pausado) enlace = "sininternet"; });
+    cliente.on("error", (err) => aviso(`<b>Error de MQTT:</b> ${err && err.message ? err.message : err}. Revisa la conexión a internet.`));
   }
-  $("btnConectar").addEventListener("click", conectar);
-  $("tema").addEventListener("change", (e) => {
-    cfg.tema = e.target.value.trim() || TEMA_POR_DEFECTO; e.target.value = cfg.tema; guardar("tema", cfg.tema);
-    if (cliente) { conectar(); conectar(); }   // reconectar con el tema nuevo
-  });
+  function pausar() {
+    if (cliente) { cliente.end(true); cliente = null; }
+    pausado = true; radarEnLinea = false; enlace = "pausa"; botonConexion();
+  }
+  $("btnConectar").addEventListener("click", () => (pausado || demoTimer ? conectar() : pausar()));
 
   let wakeLock = null;
   async function pedirPantallaEncendida() { try { wakeLock = await navigator.wakeLock?.request("screen"); } catch { /* opcional */ } }
@@ -401,17 +404,17 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent);
   function iniciarAlarma() { $("silenciar").hidden = false; pitido(); clearInterval(alarmaTimer); alarmaTimer = setInterval(pitido, 6000); }
   function detenerAlarma() { $("silenciar").hidden = true; clearInterval(alarmaTimer); alarmaTimer = null; }
   $("silenciar").addEventListener("click", () => { clearInterval(alarmaTimer); alarmaTimer = null; $("silenciar").hidden = true; });
-  // El navegador solo deja sonar después de un toque: se prepara el audio en el primer toque.
   document.addEventListener("pointerdown", () => { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume?.(); } catch {} }, { once: true });
 
-  // ---------- Modo demo ----------
+  // ---------- Modo demo (datos simulados, sin radar) ----------
   let demoTimer = null, demoT0 = 0;
   function iniciarDemo() {
-    if (cliente) conectar();   // cierra la conexión MQTT mientras dura la demo
-    reiniciar(); demoT0 = ahora(); chip("Demo", true);
+    if (cliente) { cliente.end(true); cliente = null; }
+    pausado = false; radarEnLinea = false; enlace = "demo";
+    reiniciar(); demoT0 = ahora();
     $("btnDemo").textContent = "Detener demo";
     if (cfg.umbral > 60) { cfg.umbral = 20; $("umbral").value = "20"; }
-    evento("Modo demo: datos simulados");
+   
     demoTimer = setInterval(() => {
       const t = (ahora() - demoT0) % 70; let n = 1, x = 0, z = 0;
       if (t < 5) n = 0;
@@ -423,15 +426,22 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent);
       if (n) { objs.push([x + j(), -0.4 + j(), z + j()]); if (t > 25 && t < 40) objs.push([-1.8 + 3 * ((t - 25) / 15), -0.4, 2.5]); }
       agregarPos(ahora(), objs);
     }, 100);
+    botonConexion();
   }
-  function detenerDemo() { if (!demoTimer) return; clearInterval(demoTimer); demoTimer = null; $("btnDemo").textContent = "Modo demo"; chip("Sin conectar", false); }
+  // Al terminar la demo se vuelve a conectar sola al broker.
+  function detenerDemo(reconectar = true) {
+    if (!demoTimer) return;
+    clearInterval(demoTimer); demoTimer = null; $("btnDemo").textContent = "Modo demo";
+    reiniciar(); detenerAlarma();
+    if (reconectar) conectar();
+  }
   $("btnDemo").addEventListener("click", () => (demoTimer ? detenerDemo() : iniciarDemo()));
-  $("btnLimpiar").addEventListener("click", () => { reiniciar(); detenerAlarma(); evento("Contadores reiniciados"); });
+  $("btnLimpiar").addEventListener("click", () => { reiniciar(); detenerAlarma(); });
 
   // ---------- Dibujo ----------
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   let C = {};
-  const leerColores = () => { C = Object.fromEntries(["--fg", "--muted", "--anillo", "--cono", "--mov", "--quieto", "--alerta", "--otro", "--accent", "--panel", "--line"].map((k) => [k, css(k)])); };
+  const leerColores = () => { C = Object.fromEntries(["--ink", "--muted", "--line", "--brand", "--scope", "--scope-line", "--scope-text", "--scope-fov", "--sweep", "--mov", "--quieto", "--alerta", "--otro", "--chispa"].map((k) => [k, css(k)])); };
   leerColores();
   matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", leerColores);
   new MutationObserver(leerColores).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -443,82 +453,109 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent);
     const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, r.width, r.height);
     return [ctx, r.width, r.height];
   }
-  function ejesMapa() { const e = cfg.ejes === "auto" ? (cfg.montaje === "techo" ? "xy" : "xz") : cfg.ejes; return ["xyz".indexOf(e[0]), "xyz".indexOf(e[1])]; }
-  function aMapa(p) { const [h, v] = ejesMapa(); return [cfg.invertir ? -p[h] : p[h], Math.abs(p[v])]; }
+  function ejesMapa() { const e = EJES === "auto" ? (cfg.montaje === "techo" ? "xy" : "xz") : EJES; return ["xyz".indexOf(e[0]), "xyz".indexOf(e[1])]; }
+  function aMapa(p) { const [h, v] = ejesMapa(); return [INVERTIR ? -p[h] : p[h], Math.abs(p[v])]; }
 
-  function dibujarMapa() {
+  const A0 = -Math.PI * 5 / 6, A1 = -Math.PI / 6;   // campo de visión de ±60°
+  function dibujarMapa(t) {
     const [ctx, W, H] = prep($("mapa"));
-    const esc = Math.min(W / (2 * ALCANCE + 0.4), (H - 28) / (ALCANCE + 0.25));
-    const ox = W / 2, oy = H - 24;
+    const esc = Math.min(W / (2 * ALCANCE + 0.5), (H - 30) / (ALCANCE + 0.2));
+    const ox = W / 2, oy = H - 22, R = ALCANCE * esc;
     const P = ([x, z]) => [ox + x * esc, oy - z * esc];
-    ctx.fillStyle = C["--cono"]; ctx.beginPath(); ctx.moveTo(ox, oy);
-    ctx.arc(ox, oy, ALCANCE * esc, -Math.PI * 5 / 6, -Math.PI / 6); ctx.closePath(); ctx.fill();
-    ctx.setLineDash([4, 4]); ctx.strokeStyle = C["--anillo"]; ctx.lineWidth = 1;
-    ctx.font = "11px Inter, system-ui, sans-serif"; ctx.fillStyle = C["--muted"];
-    for (const r of [1, 2, 3]) { ctx.beginPath(); ctx.arc(ox, oy, r * esc, Math.PI, 2 * Math.PI); ctx.stroke(); ctx.fillText(`${r} m`, ox + r * esc * 0.5 + 4, oy - r * esc * 0.866 - 2); }
-    ctx.setLineDash([]);
-    ctx.fillStyle = C["--fg"]; ctx.fillRect(ox - 14, oy - 4, 28, 8);
-    ctx.font = "600 10px Inter, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("RADAR", ox, oy + 18); ctx.textAlign = "left";
+
+    // Campo de visión y barrido
+    ctx.fillStyle = C["--scope-fov"]; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.arc(ox, oy, R, A0, A1); ctx.closePath(); ctx.fill();
+    if (!reducido && !pausado) {
+      const k = (Math.sin(t * 1.4) + 1) / 2, a = A0 + (A1 - A0) * k, ancho = 0.22;
+      const g = ctx.createRadialGradient(ox, oy, 0, ox, oy, R);
+      g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, C["--sweep"]);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.arc(ox, oy, R, a - ancho / 2, a + ancho / 2); ctx.closePath(); ctx.fill();
+    }
+    // Anillos de distancia y líneas de ángulo
+    ctx.strokeStyle = C["--scope-line"]; ctx.lineWidth = 1;
+    ctx.font = "500 10px 'IBM Plex Mono', monospace"; ctx.fillStyle = C["--scope-text"];
+    for (const r of [1, 2, 3]) {
+      ctx.beginPath(); ctx.arc(ox, oy, r * esc, Math.PI, 2 * Math.PI); ctx.stroke();
+      ctx.textAlign = "right"; ctx.fillText(`${r} m`, ox + r * esc - 5, oy - 4);
+    }
+    ctx.textAlign = "center";
+    for (const g of [-60, -30, 0, 30, 60]) {
+      const a = -Math.PI / 2 + (g * Math.PI) / 180;
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + Math.cos(a) * R, oy + Math.sin(a) * R); ctx.stroke();
+      ctx.fillText(`${Math.abs(g)}°`, ox + Math.cos(a) * (R + 12), oy + Math.sin(a) * (R + 12) + 3);
+    }
+    // Radar
+    ctx.fillStyle = C["--chispa"]; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(ox - 13, oy - 5, 26, 10, 3) : ctx.rect(ox - 13, oy - 5, 26, 10); ctx.fill();
+    ctx.fillStyle = C["--scope-text"]; ctx.fillText("LD6002B", ox, oy + 19); ctx.textAlign = "left";
+
     if (!E.presente) return;
-    for (const o of E.otros) { const [x, y] = P(aMapa(o)); ctx.fillStyle = C["--otro"]; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill(); }
+    // Otras personas: anillos huecos
+    for (const o of E.otros) { const [x, y] = P(aMapa(o)); ctx.strokeStyle = C["--otro"]; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.stroke(); }
+    const col = E.alerta ? C["--alerta"] : E.moviendose ? C["--mov"] : C["--quieto"];
+    // Recorrido de los últimos 10 s
     if (E.posiciones.length > 1) {
-      ctx.strokeStyle = C["--quieto"]; ctx.globalAlpha = 0.35; ctx.lineWidth = 3; ctx.beginPath();
-      E.posiciones.forEach((p, i) => { const [x, y] = P(aMapa(p.slice(1))); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
-      ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      const n = E.posiciones.length;
+      for (let i = 1; i < n; i++) {
+        const [x0, y0] = P(aMapa(E.posiciones[i - 1].slice(1))), [x1, y1] = P(aMapa(E.posiciones[i].slice(1)));
+        ctx.globalAlpha = 0.05 + 0.45 * (i / n); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
     }
     const ult = E.posiciones[E.posiciones.length - 1];
     if (ult) {
       const [x, y] = P(aMapa(ult.slice(1)));
-      const col = E.alerta ? C["--alerta"] : E.moviendose ? C["--mov"] : C["--quieto"];
-      ctx.fillStyle = col; ctx.globalAlpha = 0.18; ctx.beginPath(); ctx.arc(x, y, 22, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
-      ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.fill(); ctx.strokeStyle = C["--panel"]; ctx.lineWidth = 3; ctx.stroke();
+      const pulso = reducido ? 0.5 : (t * 0.9) % 1;
+      ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.globalAlpha = 1 - pulso; ctx.beginPath(); ctx.arc(x, y, 10 + 18 * pulso, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill();
+      ctx.strokeStyle = C["--scope"]; ctx.lineWidth = 3; ctx.stroke();
     }
   }
 
-  function dibujarGrafica(t) {
-    const [ctx, W, H] = prep($("grafica"));
-    const izq = 26, abajo = 16, maxM = 3.5;
-    const X = (s) => izq + (W - izq - 4) * (1 + s / VENT_DIST), Y = (m) => (H - abajo) - (H - abajo - 6) * Math.min(m, maxM) / maxM;
-    ctx.font = "10px Inter, system-ui, sans-serif"; ctx.fillStyle = C["--muted"]; ctx.strokeStyle = C["--line"]; ctx.lineWidth = 1;
-    for (const m of [0, 1, 2, 3]) { ctx.beginPath(); ctx.moveTo(izq, Y(m)); ctx.lineTo(W - 4, Y(m)); ctx.stroke(); ctx.fillText(String(m), 8, Y(m) + 3); }
-    ctx.textAlign = "center";
-    for (const s of [-60, -30, 0]) ctx.fillText(s === 0 ? "ahora" : `${s} s`, Math.min(Math.max(X(s), izq + 14), W - 18), H - 3);
-    ctx.textAlign = "left";
-    const d = E.distancias; if (d.length < 2) return;
-    ctx.strokeStyle = C["--accent"]; ctx.lineWidth = 2; ctx.beginPath();
-    d.forEach((p, i) => { const x = X(p[0] - t), y = Y(p[1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
-    const u = d[d.length - 1]; ctx.fillStyle = C["--accent"]; ctx.beginPath(); ctx.arc(X(u[0] - t), Y(u[1]), 3.5, 0, 7); ctx.fill();
+  // ---------- Pintar la pantalla ----------
+  // Estado de la conexión explicado en palabras sencillas para el usuario
+  function pintarConexion(hayDatos) {
+    let txt, est;
+    if (enlace === "demo") [txt, est] = ["Modo demo (datos simulados)", "espera"];
+    else if (enlace === "pausa") [txt, est] = ["En pausa", "off"];
+    else if (enlace === "sinlib" || enlace === "sininternet") [txt, est] = ["Este equipo no tiene internet", "mal"];
+    else if (!conectado()) [txt, est] = ["Conectando…", "espera"];
+    else if (hayDatos) [txt, est] = ["Sensor conectado · en vivo", "ok"];
+    else if (radarEnLinea) [txt, est] = ["Sensor encendido, esperando lecturas…", "espera"];
+    else [txt, est] = ["El sensor está apagado o sin Wi-Fi", "mal"];
+    $("conexion").dataset.s = est;
+    $("enlaceTxt").textContent = txt;
   }
 
   function pintar() {
     const t = ahora();
     actualizar(t);
-    const sinDatos = E.ultimoDato === null || t - E.ultimoDato > 3;
-    const tarjeta = $("tarjetaEstado");
-    let clase = "nadie", titulo = "SIN DATOS";
-    if (!sinDatos) {
-      if (!E.presente) titulo = "SIN PERSONA";
-      else if (E.alerta) { clase = "alerta"; titulo = "¡ALERTA! INMÓVIL"; }
-      else if (E.moviendose) { clase = "mov"; titulo = "EN MOVIMIENTO"; }
-      else { clase = "quieto"; titulo = "PERSONA QUIETA"; }
-    }
-    tarjeta.className = "estado " + clase;
-    $("estadoTitulo").textContent = titulo;
-    const q = quieto(t);
+    const hayDatos = E.ultimoDato !== null && t - E.ultimoDato <= SIN_DATOS;
+    let e = "nadie", titulo = "Sin datos", sub = "Esperando información del radar.";
+    if (enlace === "pausa") { titulo = "En pausa"; sub = "La recepción de datos está detenida."; }
+    else if (hayDatos) {
+      if (!E.presente) { titulo = "Sin persona"; sub = "No hay nadie en el área del radar."; }
+      else if (E.alerta) { e = "alerta"; titulo = "¡Alerta! Inmóvil"; sub = `Lleva ${fmt(quieto(t))} sin moverse.`; }
+      else if (E.moviendose) { e = "mov"; titulo = "En movimiento"; sub = "Persona detectada y moviéndose."; }
+      else { e = "quieto"; titulo = "Persona quieta"; sub = "Persona detectada sin moverse."; }
+    } else if (!radarEnLinea && conectado()) { sub = "El ESP32 no está en línea (apagado o sin Wi-Fi)."; }
+    const v = $("visor"); v.dataset.e = e; v.classList.toggle("alerta", e === "alerta");
+    $("estadoTitulo").textContent = titulo; $("estadoSub").textContent = sub;
+
+    const q = quieto(t), frac = E.presente ? Math.min(1, q / cfg.umbral) : 0, n = Math.round(frac * N_SEG);
+    segs.forEach((s, i) => s.classList.toggle("on", i < n));
     $("tQuieto").textContent = E.presente ? fmt(q) : "--";
     $("tUmbral").textContent = fmt(cfg.umbral);
-    $("barraQuieto").style.width = E.presente ? `${Math.min(100, (q / cfg.umbral) * 100)}%` : "0%";
     $("nPersonas").textContent = String(E.presente ? Math.max(1, E.personas) : 0);
     const u = E.posiciones[E.posiciones.length - 1];
-    $("distancia").innerHTML = E.presente && u ? `${Math.hypot(u[1], u[2], u[3]).toFixed(2)}<small> m</small>` : "--";
+    $("distancia").innerHTML = E.presente && u ? `${Math.hypot(u[1], u[2], u[3]).toFixed(2)}<small>m</small>` : "--";
     $("entradas").textContent = String(E.entradas);
-    $("pulso").textContent = E.pulso != null ? `${Math.round(E.pulso)} lpm` : "--";
-    $("resp").textContent = E.resp != null ? `${Math.round(E.resp)} rpm` : "--";
     $("mapaNota").textContent = cfg.montaje === "techo" ? "radar en el techo" : "radar en la pared";
-    dibujarMapa(); dibujarGrafica(t);
+    pintarConexion(hayDatos);
+    dibujarMapa(t);
   }
-  setInterval(pintar, 100);
-  pintar();
+  function ciclo() { pintar(); requestAnimationFrame(ciclo); }
+  requestAnimationFrame(ciclo);
 
   // Con MQTT no hace falta emparejar: la página se conecta sola al abrirse.
   conectar();
