@@ -241,6 +241,13 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
             <option value="techo">En el techo (mirando al piso)</option>
           </select>
         </label>
+        <label for="sensibilidad">Sensibilidad al movimiento
+          <select id="sensibilidad">
+            <option value="alta">Alta: nota movimientos pequeños</option>
+            <option value="normal">Normal</option>
+            <option value="baja">Baja: si marca movimiento estando quieto</option>
+          </select>
+        </label>
         <label class="check" for="sonido"><input id="sonido" type="checkbox" checked>Sonido y vibración en la alerta</label>
         <label class="check" for="caida"><input id="caida" type="checkbox" checked>Avisar si detecta una posible caída</label>
         <div id="zonaWifi" class="wifi" hidden>
@@ -295,7 +302,7 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
   const LIB_MQTT = "https://unpkg.com/mqtt@5.15.0/dist/mqtt.min.js";
   // ---------- Modo sin internet ----------
   // Si la página la entrega el propio sensor (red Wi-Fi «SENTIO», http://192.168.4.1), los datos llegan
-  // directo del ESP32 por WebSocket (puerto 81) y no hace falta internet. ?sensor=IP fuerza este modo.
+  // directo del ESP32: la página le pide las líneas nuevas 5 veces por segundo (/datos). ?sensor=IP fuerza este modo.
   const parametros = new URLSearchParams(location.search);
   const SENSOR = parametros.get("sensor") ||
     (location.protocol === "http:" && !["localhost", "127.0.0.1", ""].includes(location.hostname) ? location.hostname : "");
@@ -307,7 +314,10 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
   const INVERTIR = false;     // true si el punto se mueve al lado contrario de la persona
 
   // ---------- Parámetros del seguimiento ----------
-  const ALCANCE = 3.0, UMBRAL_MOV = 0.15, VENT_MOV = 1.5, SIN_PERSONA = 2.0, RECORRIDO = 10;
+  const ALCANCE = 3.0, SIN_PERSONA = 2.0, RECORRIDO = 10;
+  // Movimiento: se compara la posición mediana de los últimos 0.6 s con la de hace 1.2 a 1.8 s. La mediana ignora
+  // los saltos sueltos del radar, que antes hacían parecer que una persona quieta se movía.
+  const MOV_UMBRAL = { alta: 0.12, normal: 0.20, baja: 0.30 }, MOV_AHORA = 0.6, MOV_ANTES = [1.8, 1.2];
   const SALTO_MAX = 0.8, CONFIRMAR = 0.5, OLVIDAR = 1.2, SUAV = 0.35, VENT_CONTEO = 1.5;
   const SIN_DATOS = 3.0, N_SEG = 24;
   // ---------- Posible caída (experimental: calibrar con el radar real) ----------
@@ -330,8 +340,9 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
   // ---------- Ajustes guardados en este equipo ----------
   const leer = (k, d) => { try { const v = localStorage.getItem("radar." + k); return v === null ? d : JSON.parse(v); } catch { return d; } };
   const guardar = (k, v) => { try { localStorage.setItem("radar." + k, JSON.stringify(v)); } catch { /* sin almacenamiento */ } };
-  const cfg = { umbral: leer("umbral", 60), montaje: leer("montaje", "pared"), sonido: leer("sonido", true), caida: leer("caida", true) };
-  $("umbral").value = String(cfg.umbral); $("montaje").value = cfg.montaje; $("sonido").checked = cfg.sonido; $("caida").checked = cfg.caida;
+  const cfg = { umbral: leer("umbral", 60), montaje: leer("montaje", "pared"), sonido: leer("sonido", true), caida: leer("caida", true), sensibilidad: leer("sensibilidad", "normal") };
+  $("umbral").value = String(cfg.umbral); $("montaje").value = cfg.montaje; $("sonido").checked = cfg.sonido; $("caida").checked = cfg.caida; $("sensibilidad").value = cfg.sensibilidad;
+  $("sensibilidad").addEventListener("change", (e) => { cfg.sensibilidad = e.target.value; guardar("sensibilidad", cfg.sensibilidad); });
   for (const k of ["umbral", "montaje"]) $(k).addEventListener("change", (e) => { cfg[k] = k === "umbral" ? Number(e.target.value) : e.target.value; guardar(k, cfg[k]); });
   for (const k of ["sonido", "caida"]) $(k).addEventListener("change", (e) => { cfg[k] = e.target.checked; guardar(k, cfg[k]); });
 
@@ -385,12 +396,20 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
 
   // Altura de la persona: en la pared es y (índice 2); en el techo es -z, porque z es la distancia hacia el piso.
   const altura = (p) => cfg.montaje === "techo" ? -p[3] : (Y_HACIA_ARRIBA ? p[2] : -p[2]);
+  const mediana = (a) => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[b.length >> 1] : null; };
+  // Posición mediana [x, y, z] de los puntos con tiempo entre t1 y t2 (null si hay menos de 3)
+  function medianaPos(pos, t1, t2) {
+    const v = pos.filter((p) => p[0] >= t1 && p[0] <= t2);
+    return v.length >= 3 ? [1, 2, 3].map((i) => mediana(v.map((p) => p[i]))) : null;
+  }
+  const alturaMed = (pos, t1, t2) => { const m = medianaPos(pos, t1, t2); return m ? altura([0, ...m]) : null; };
 
   function actualizar(t) {
     if (E.presente && (E.ultimoObj === null || t - E.ultimoObj > SIN_PERSONA)) {
       // Si iba cayendo y el radar dejó de verla (quedó en el piso, fuera de su vista), la caída se confirma.
       const ult = E.posiciones.filter((p) => p[0] >= E.ultimoObj - CAIDA_VENTANA);
-      const bajando = ult.length >= 3 && Math.max(...ult.map(altura)) - altura(ult[ult.length - 1]) > CAIDA_BAJADA / 2;
+      const hA = alturaMed(ult, E.ultimoObj - CAIDA_VENTANA, E.ultimoObj - 0.6), hB = alturaMed(ult, E.ultimoObj - 0.4, E.ultimoObj);
+      const bajando = hA !== null && hB !== null && hA - hB > CAIDA_BAJADA / 2;
       const cayo = cfg.caida && (E.alertaCaida || E.caidaDetectada !== null || bajando);
       Object.assign(E, { presente: false, moviendose: false, personas: 0, otros: [], principal: null, posiciones: [],
         alerta: cayo, alertaCaida: cayo, caidaDetectada: null });
@@ -401,13 +420,11 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
 
     // --- Posible caída: bajada brusca de altura y no se levanta ---
     if (cfg.caida && E.posiciones.length) {
-      const ventana = E.posiciones.filter((p) => t - p[0] <= CAIDA_VENTANA);
-      const hAhora = altura(E.posiciones[E.posiciones.length - 1]);
-      if (E.caidaDetectada === null && !E.alertaCaida && ventana.length >= 3) {
-        const hMax = Math.max(...ventana.map(altura));
-        if (hMax - hAhora > CAIDA_BAJADA) E.caidaDetectada = { t, hSuelo: hAhora };
-      }
-      if (E.caidaDetectada !== null || E.alertaCaida) {
+      const hAhora = alturaMed(E.posiciones, t - 0.4, t);
+      const hAntes = alturaMed(E.posiciones, t - CAIDA_VENTANA - 0.4, t - CAIDA_VENTANA + 0.2);
+      if (hAhora !== null && E.caidaDetectada === null && !E.alertaCaida && hAntes !== null && hAntes - hAhora > CAIDA_BAJADA)
+        E.caidaDetectada = { t, hSuelo: hAhora };
+      if (hAhora !== null && (E.caidaDetectada !== null || E.alertaCaida)) {
         const ref = E.caidaDetectada ? E.caidaDetectada.hSuelo : E.hSuelo;
         if (E.caidaDetectada) E.caidaDetectada.hSuelo = Math.min(E.caidaDetectada.hSuelo, hAhora);
         if (hAhora - ref > CAIDA_SUBIDA) { E.caidaDetectada = null; E.alertaCaida = false; }   // se levantó
@@ -418,10 +435,11 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
       }
     }
 
-    const rec = E.posiciones.filter((p) => t - p[0] <= VENT_MOV);
-    if (rec.length >= 2) {
-      const r = [1, 2, 3].map((i) => Math.max(...rec.map((p) => p[i])) - Math.min(...rec.map((p) => p[i])));
-      E.moviendose = Math.hypot(...r) > UMBRAL_MOV;
+    const pAhora = medianaPos(E.posiciones, t - MOV_AHORA, t);
+    const pAntes = medianaPos(E.posiciones, t - MOV_ANTES[0], t - MOV_ANTES[1]);
+    if (pAhora && pAntes) {
+      const d = dist3(pAhora, pAntes), u = MOV_UMBRAL[cfg.sensibilidad] || MOV_UMBRAL.normal;
+      E.moviendose = E.moviendose ? d > u * 0.6 : d > u;     // histéresis: no parpadea en el límite
       if (E.moviendose) E.ultimoMov = t;
     }
     const q = quieto(t);
@@ -452,8 +470,8 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
   // Temas: <tema>/datos (OBJ y DATA) y <tema>/estado ("en linea" / "desconectado")
   let cliente = null, pausado = false, radarEnLinea = false, enlace = "conectando";
   function aviso(html, info = false) { const a = $("aviso"); a.className = info ? "aviso info" : "aviso"; a.hidden = !html; if (html) a.innerHTML = html; }
-  let ws = null, wsReintento = null, mqttCargando = null, avisoLejos = 0;
-  const conectado = () => LOCAL ? !!(ws && ws.readyState === 1) : !!(cliente && cliente.connected);
+  let mqttCargando = null, avisoLejos = 0, sondeo = null, ultimaN = 0, ultimoOk = 0, vueltaLocal = 0;
+  const conectado = () => LOCAL ? ultimoOk > 0 && performance.now() - ultimoOk < 6000 : !!(cliente && cliente.connected);
 
   // La biblioteca MQTT solo se descarga cuando hay internet; sin internet no se necesita.
   function cargarMqtt() {
@@ -466,21 +484,32 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
     return mqttCargando;
   }
 
-  // Conexión directa al sensor (red SENTIO, sin internet)
+  // Conexión directa al sensor (red SENTIO, sin internet): se piden las líneas nuevas 5 veces por segundo
+  // por la misma dirección que entregó la página (puerto 80).
   function conectarLocal() {
     detenerDemo(false);
-    clearTimeout(wsReintento);
+    clearTimeout(sondeo);
     pausado = false; enlace = "conectando"; radarEnLinea = false; botonConexion();
-    try { ws = new WebSocket(`ws://${SENSOR}:81/`); } catch { ws = null; }
-    if (!ws) { enlace = "sinsensor"; wsReintento = setTimeout(conectarLocal, 2000); return; }
-    ws.onopen = () => { aviso(""); enlace = "directo"; radarEnLinea = true; pedirPantallaEncendida(); };
-    ws.onmessage = (e) => { for (const l of String(e.data).split("\n")) if (l.trim()) procesarLinea(l); };
-    ws.onclose = () => {
-      radarEnLinea = false;
-      if (pausado || demoTimer) return;
-      enlace = "sinsensor";
-      clearTimeout(wsReintento); wsReintento = setTimeout(conectarLocal, 2000);
+    const vuelta = ++vueltaLocal;
+    const pedir = async () => {
+      if (vuelta !== vueltaLocal || pausado || demoTimer) return;
+      const ctl = new AbortController(), tope = setTimeout(() => ctl.abort(), 2500);
+      try {
+        const r = await fetch(`http://${SENSOR}/datos?n=${ultimaN}`, { cache: "no-store", signal: ctl.signal });
+        const txt = await r.text();
+        if (vuelta !== vueltaLocal) return;
+        if (!ultimoOk || enlace !== "directo") { aviso(""); pedirPantallaEncendida(); }
+        ultimoOk = performance.now(); enlace = "directo"; radarEnLinea = true;
+        for (const l of txt.split("\n")) {
+          if (l.startsWith("#N,")) ultimaN = Number(l.slice(3)) || 0;
+          else if (l.trim()) procesarLinea(l);
+        }
+      } catch {
+        if (performance.now() - ultimoOk > 6000) { enlace = "sinsensor"; radarEnLinea = false; }
+      } finally { clearTimeout(tope); }
+      if (vuelta === vueltaLocal && !pausado && !demoTimer) sondeo = setTimeout(pedir, 200);
     };
+    pedir();
   }
 
   function botonConexion() {
@@ -522,7 +551,7 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
   }
   function pausar() {
     if (cliente) { cliente.end(true); cliente = null; }
-    clearTimeout(wsReintento); if (ws) { ws.onclose = null; ws.close(); ws = null; }
+    clearTimeout(sondeo); vueltaLocal++;
     pausado = true; radarEnLinea = false; enlace = "pausa"; botonConexion();
   }
   $("btnConectar").addEventListener("click", () => (pausado || demoTimer ? conectar() : pausar()));
@@ -560,7 +589,7 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
   let demoTimer = null, demoT0 = 0;
   function iniciarDemo() {
     if (cliente) { cliente.end(true); cliente = null; }
-    clearTimeout(wsReintento); if (ws) { ws.onclose = null; ws.close(); ws = null; }
+    clearTimeout(sondeo); vueltaLocal++;
     pausado = false; radarEnLinea = false; enlace = "demo";
     reiniciar(); demoT0 = ahora();
     $("btnDemo").textContent = "Detener demo";
@@ -775,10 +804,12 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
     try {
       const r = await fetch(`http://${SENSOR}/wifi`, { cache: "no-store" }); const j = await r.json();
       const red = j.red ? `«${j.red}»` : "";
+      const ip = j.ip ? ` En esa red también se abre con <b>http://${j.ip}</b>` : "";
       $("wifiEstado").innerHTML = !j.red ? "Sin red con internet: SENTIO funciona solo en su propia red."
-        : j.internet ? `<b>Con internet</b> por ${red}. También se puede ver desde lejos.`
-        : j.conectado ? `Conectado a ${red}, pero sin llegar a internet todavía.`
-        : `No encuentra ${red}. Si cambiaste de lugar, elige la red de aquí.`;
+        : j.internet ? `<b>Con internet</b> por ${red}: también se ve desde lejos en jjovanm.github.io/Radar/mqtt.html.${ip}`
+        : j.intentando ? `Conectándose a ${red}…`
+        : j.conectado ? `Conectado a ${red}, pero no llega al servidor de internet (código ${j.mqtt}). Revisa que esa red tenga internet.${ip}`
+        : `No encuentra ${red} o la contraseña no es correcta. Si cambiaste de lugar, elige la red de aquí.`;
       if (j.red && !$("wifiRed").value) $("wifiRed").value = j.red;
     } catch { $("wifiEstado").textContent = "No se pudo consultar al sensor."; }
   }
@@ -804,7 +835,7 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
       const r = await fetch(`http://${SENSOR}/wifi`, { method: "POST", body: new URLSearchParams({ red, clave }) });
       if (!r.ok) throw 0;
       $("wifiClave").value = "";
-      $("wifiEstado").innerHTML = red ? `Guardado. El sensor se reinicia y se conecta a «${red}»; esta página se reconecta sola.`
+      $("wifiEstado").innerHTML = red ? `Guardado. El sensor se reinicia y se conecta a «${red}». Si tu celular se cambia solo a esa red, abre <b>jjovanm.github.io/Radar/mqtt.html</b>; si sigue en la red SENTIO, esta página se reconecta sola.`
         : "Red olvidada. El sensor se reinicia y funcionará solo en su propia red.";
     } catch { $("wifiEstado").textContent = "No se pudo guardar. Revisa que sigas conectado a la red SENTIO."; }
   }
