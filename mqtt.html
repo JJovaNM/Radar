@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SENTIO</title>
-<meta name="description" content="SENTIO: detección de presencia sin cámaras con radar de 60 GHz, ESP32 y MQTT.">
+<title>SENTIO · Cuidado Inteligente</title>
+<meta name="description" content="SENTIO: detección de presencia, caídas e inmovilidad sin cámaras con radar de 60 GHz.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,29 +17,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <style>
-/* SENTIO · identidad: un instrumento de medición. Papel cálido y tinta azul (como la presentación),
-   un "visor" de radar como pieza central y lecturas en tipografía monoespaciada. */
 :root {
-  --bg: #F2EFE7;          /* papel */
-  --surface: #FBFAF6;
-  --ink: #111A2E;         /* tinta */
-  --muted: #5F6678;
-  --line: #DCD6C8;
-  --brand: #21396D;       /* azul de la presentación */
-  --brand-ink: #F2EFE7;
-  --scope: #17284D;       /* fondo del visor */
-  --scope-line: rgba(242, 239, 231, 0.16);
-  --scope-text: rgba(242, 239, 231, 0.62);
-  --scope-fov: rgba(140, 170, 255, 0.10);
-  --sweep: rgba(140, 170, 255, 0.30);
-  --mov: #1E9D63;
-  --quieto: #6B55E0;
-  --alerta: #E2553B;
-  --alerta-soft: #FBE4DC;
-  --otro: #9AA3B5;
-  --chispa: #FF7A59;      /* punto del logotipo */
-  --ok: #1E9D63;
-  --off: #C2BCAD;
+  --bg: #F2EFE7; --surface: #FBFAF6; --ink: #111A2E; --muted: #5F6678; --line: #DCD6C8;
+  --brand: #21396D; --brand-ink: #F2EFE7; --scope: #17284D; --scope-line: rgba(242, 239, 231, 0.16);
+  --scope-text: rgba(242, 239, 231, 0.65); --scope-fov: rgba(140, 170, 255, 0.10); --sweep: rgba(140, 170, 255, 0.30);
+  --mov: #1E9D63; --quieto: #6B55E0; --alerta: #E2553B; --alerta-soft: #FBE4DC; --otro: #9AA3B5;
+  --chispa: #FF7A59; --ok: #1E9D63; --off: #C2BCAD;
   --f-marca: "Unbounded", "Segoe UI", system-ui, sans-serif;
   --f-texto: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   --f-num: "IBM Plex Mono", ui-monospace, "Consolas", monospace;
@@ -49,19 +32,10 @@
   :root:not([data-theme="light"]) {
     --bg: #0C1324; --surface: #121B31; --ink: #ECEEF4; --muted: #8E97AD; --line: #232E4A;
     --brand: #8FA8FF; --brand-ink: #0C1324; --scope: #0A1022; --scope-line: rgba(200, 212, 255, 0.14);
-    --scope-text: rgba(220, 228, 255, 0.55); --scope-fov: rgba(143, 168, 255, 0.09); --sweep: rgba(143, 168, 255, 0.26);
+    --scope-text: rgba(220, 228, 255, 0.6); --scope-fov: rgba(143, 168, 255, 0.09); --sweep: rgba(143, 168, 255, 0.26);
     --mov: #47D28E; --quieto: #A495FF; --alerta: #FF7158; --alerta-soft: #3A1A1A; --otro: #6E7891;
-    --ok: #47D28E; --off: #39445F;
-    color-scheme: dark;
+    --ok: #47D28E; --off: #39445F; color-scheme: dark;
   }
-}
-:root[data-theme="dark"] {
-  --bg: #0C1324; --surface: #121B31; --ink: #ECEEF4; --muted: #8E97AD; --line: #232E4A;
-  --brand: #8FA8FF; --brand-ink: #0C1324; --scope: #0A1022; --scope-line: rgba(200, 212, 255, 0.14);
-  --scope-text: rgba(220, 228, 255, 0.55); --scope-fov: rgba(143, 168, 255, 0.09); --sweep: rgba(143, 168, 255, 0.26);
-  --mov: #47D28E; --quieto: #A495FF; --alerta: #FF7158; --alerta-soft: #3A1A1A; --otro: #6E7891;
-  --ok: #47D28E; --off: #39445F;
-  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -72,31 +46,35 @@ body {
   padding-block: max(14px, env(safe-area-inset-top, 0px)) max(28px, env(safe-area-inset-bottom, 0px));
 }
 .app { max-width: 640px; margin: 0 auto; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
-
-/* ---------- Marca ---------- */
 .marca { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.marca .btn { flex: none; }
 .logo { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .logo svg { width: 44px; height: 44px; flex: none; }
 .logo h1 { margin: 0; font-family: var(--f-marca); font-weight: 700; font-size: 1.55rem; letter-spacing: 0.14em; line-height: 1; color: var(--brand); }
-.logo p { margin: 4px 0 0; font-size: 0.8rem; color: var(--muted); letter-spacing: 0.02em; }
 .btn { font: inherit; font-weight: 600; font-size: 0.9rem; border-radius: 999px; border: 1.5px solid var(--brand); background: transparent;
-  color: var(--brand); padding: 9px 16px; min-height: 44px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+  color: var(--brand); padding: 9px 16px; min-height: 44px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
 .btn.lleno { background: var(--brand); color: var(--brand-ink); }
-.btn svg { width: 16px; height: 16px; }
-.btn:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--chispa); outline-offset: 2px; }
-
+.btn.peligro { background: var(--alerta); border-color: var(--alerta); color: #fff; }
+.btn.blanco { background: #fff; border-color: #fff; color: #111A2E; }
 .etiqueta { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
-/* ---------- Conexión: una frase en lenguaje sencillo ---------- */
-.conexion { display: flex; align-items: center; gap: 8px; margin: -4px 0 0; font-size: 0.85rem; font-weight: 500; color: var(--muted); }
+.conexion { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -4px 0 0; font-size: 0.85rem; font-weight: 500; color: var(--muted); }
+.conexion-izq { display: flex; align-items: center; gap: 8px; }
 .conexion .punto { width: 9px; height: 9px; border-radius: 50%; background: var(--off); flex: none; }
 .conexion[data-s="ok"] { color: var(--ink); }
 .conexion[data-s="ok"] .punto { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 20%, transparent); }
 .conexion[data-s="espera"] .punto { background: var(--quieto); }
 .conexion[data-s="mal"] { color: var(--alerta); }
 .conexion[data-s="mal"] .punto { background: var(--alerta); }
+.badge-senal { font-size: 0.72rem; font-family: var(--f-num); padding: 2px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); }
 
-/* ---------- Visor (pieza central) ---------- */
+/* Tarjeta de Emergencia Inmediata */
+.emergencia-card { background: var(--alerta); color: #fff; border-radius: 22px; padding: 18px; display: grid; gap: 12px;
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--alerta) 40%, transparent); animation: pulsoCard 1.5s infinite alternate; }
+@keyframes pulsoCard { from { transform: scale(1); } to { transform: scale(1.01); } }
+.emergencia-card h2 { margin: 0; font-family: var(--f-marca); font-size: 1.25rem; line-height: 1.2; }
+.emergencia-card p { margin: 0; font-size: 0.92rem; opacity: 0.95; }
+.emergencia-acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 420px) { .emergencia-acciones { grid-template-columns: 1fr; } }
+
 .visor { background: var(--scope); border-radius: 24px; padding: 18px 18px 14px; color: #F2EFE7; position: relative; overflow: hidden;
   box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06); }
 .visor.alerta { box-shadow: inset 0 0 0 3px var(--alerta); }
@@ -111,10 +89,9 @@ body {
 .montaje { font-family: var(--f-num); font-size: 0.72rem; color: var(--scope-text); border: 1px solid var(--scope-line); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
 #mapa { width: 100%; display: block; aspect-ratio: 1 / 0.6; max-width: 100%; margin-top: 8px; }
 .leyenda { display: flex; gap: 6px 14px; flex-wrap: wrap; font-size: 0.75rem; color: var(--scope-text); }
-.leyenda i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.leyenda i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
 .leyenda i.anillo { background: transparent !important; border: 2px solid var(--otro); }
 
-/* Medidor de inmovilidad: barra de segmentos */
 .medidor { margin-top: 14px; display: grid; gap: 6px; }
 .medidor-fila { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--scope-text); gap: 8px; flex-wrap: wrap; }
 .medidor-fila b { font-family: var(--f-num); color: #F2EFE7; font-weight: 600; }
@@ -122,19 +99,22 @@ body {
 .segmentos i { border-radius: 2px; background: rgba(242, 239, 231, 0.12); transition: background .25s; }
 .segmentos i.on { background: var(--quieto); }
 .visor[data-e="alerta"] .segmentos i.on { background: var(--alerta); }
-#silenciar { margin-top: 12px; border-color: var(--alerta); color: #fff; background: var(--alerta); }
 
-/* ---------- Lecturas ---------- */
 .lecturas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
 .lectura { padding: 12px 14px 14px; min-width: 0; }
 .lectura + .lectura { border-left: 1px solid var(--line); }
 .lectura b { display: block; font-family: var(--f-num); font-weight: 600; font-size: clamp(1.5rem, 6.5vw, 2.1rem); line-height: 1.1; margin-top: 4px; font-variant-numeric: tabular-nums; }
 .lectura b small { font-size: 0.5em; color: var(--muted); font-weight: 500; margin-left: 2px; }
 
-/* ---------- Paneles ---------- */
+/* Bitácora de actividad reciente */
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; min-width: 0; }
+.bitacora-titulo { margin: 0 0 10px; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.bitacora-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 0.86rem; }
+.bitacora-lista li { display: flex; align-items: center; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.bitacora-lista li:last-child { border-bottom: none; padding-bottom: 0; }
+.bitacora-hora { font-family: var(--f-num); font-size: 0.78rem; color: var(--muted); flex: none; }
+.bitacora-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--brand); }
 
-/* Ajustes */
 details.panel summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; min-height: 32px; font-weight: 600; }
 details.panel summary::-webkit-details-marker { display: none; }
 details.panel summary::after { content: "+"; font-family: var(--f-num); font-size: 1.2rem; color: var(--brand); }
@@ -142,8 +122,7 @@ details[open].panel summary::after { content: "–"; }
 .ajustes { display: grid; gap: 14px; padding-top: 12px; }
 .ajustes label { display: grid; gap: 5px; font-size: 0.84rem; color: var(--muted); font-weight: 500; }
 .ajustes label.check { display: flex; align-items: center; gap: 10px; color: var(--ink); }
-select { font: inherit; font-size: 0.92rem; padding: 9px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); min-height: 44px; width: 100%; }
-input[type="text"], input[type="password"] { font: inherit; font-size: 0.92rem; padding: 9px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); min-height: 44px; width: 100%; }
+select, input[type="text"], input[type="password"], input[type="tel"] { font: inherit; font-size: 0.92rem; padding: 9px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); min-height: 44px; width: 100%; }
 .wifi { display: grid; gap: 10px; padding: 12px; border-radius: var(--r); border: 1px solid var(--line); }
 .wifi h3 { margin: 0; font-size: 0.92rem; color: var(--ink); }
 .wifi-estado { margin: 0; font-size: 0.84rem; color: var(--muted); }
@@ -153,11 +132,9 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
 
 .aviso.info { background: var(--surface); border-color: var(--line); }
 .aviso { background: var(--alerta-soft); border: 1px solid color-mix(in srgb, var(--alerta) 40%, transparent); color: var(--ink); border-radius: var(--r); padding: 12px 14px; font-size: 0.88rem; }
-/* ---------- Guía de bienvenida ---------- */
 .acciones { display: flex; gap: 8px; flex: none; }
 .btn.icono { width: 44px; padding: 0; justify-content: center; font-family: var(--f-marca); font-size: 1rem; }
-.guia { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(8, 12, 24, 0.55);
-  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.guia { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(8, 12, 24, 0.55); padding: 16px; }
 .guia-tarjeta { width: min(420px, 100%); background: var(--surface); color: var(--ink); border-radius: 24px; padding: 22px 22px 18px; box-shadow: 0 18px 50px rgba(0,0,0,0.25); }
 .guia-dibujo { height: 132px; border-radius: 18px; background: var(--scope); display: grid; place-items: center; margin-bottom: 16px; }
 .guia-dibujo svg { width: 100%; height: 100%; }
@@ -169,10 +146,8 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
 .guia-botones { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
 .chips span { font-size: 0.78rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; color: #fff; }
-.instalar-nota { font-size: 0.82rem; color: var(--muted); margin: 0; }
 .pie { text-align: center; font-size: 0.75rem; color: var(--muted); margin: 6px 0 0; }
 .pie b { font-family: var(--f-marca); letter-spacing: 0.12em; color: var(--brand); font-weight: 500; }
-@media (prefers-reduced-motion: reduce) { .visor[data-e="alerta"] .marca-estado { animation: none; } }
 </style>
 </head>
 <body>
@@ -193,91 +168,111 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
     </div>
   </header>
 
-  <p id="conexion" class="conexion" data-s="espera" aria-live="polite"><span class="punto"></span><span id="enlaceTxt">Conectando…</span></p>
+  <div id="conexion" class="conexion" data-s="espera" aria-live="polite">
+    <div class="conexion-izq"><span class="punto"></span><span id="enlaceTxt">Conectando…</span></div>
+    <span id="badgeSenal" class="badge-senal">En espera</span>
+  </div>
+
+  <!-- Tarjeta de Emergencia Inmediata -->
+  <section id="tarjetaEmergencia" class="emergencia-card" hidden role="alert">
+    <div>
+      <h2 id="emergenciaTitulo">¡Atención requerida!</h2>
+      <p id="emergenciaDesc">Se detectó una posible caída o inmovilidad prolongada.</p>
+    </div>
+    <div class="emergencia-acciones">
+      <button id="btnEstoyBien" class="btn blanco" type="button">Estoy bien / Silenciar</button>
+      <a id="btnLlamar" class="btn" style="border-color:#fff;color:#fff;" href="tel:911">Llamar emergencia</a>
+    </div>
+  </section>
+
   <div id="aviso" class="aviso" hidden></div>
 
-    <section id="visor" class="visor" data-e="nadie" aria-live="polite">
-      <div class="visor-cab">
-        <div>
-          <p class="estado-txt"><span class="marca-estado"></span><span id="estadoTitulo">Esperando datos</span></p>
-          <p id="estadoSub" class="estado-sub">Conectando con el radar…</p>
-        </div>
-        <span id="mapaNota" class="montaje">radar en la pared</span>
+  <section id="visor" class="visor" data-e="nadie" aria-live="polite">
+    <div class="visor-cab">
+      <div>
+        <p class="estado-txt"><span class="marca-estado"></span><span id="estadoTitulo">Esperando datos</span></p>
+        <p id="estadoSub" class="estado-sub">Conectando con el radar…</p>
       </div>
-      <canvas id="mapa" role="img" aria-label="Vista desde arriba con la posición de las personas frente al radar"></canvas>
-      <div class="leyenda">
-        <span><i style="background:var(--mov)"></i>Se mueve</span>
-        <span><i style="background:var(--quieto)"></i>Quieta</span>
-        <span><i style="background:var(--alerta)"></i>Alerta</span>
-        <span><i class="anillo"></i>Otra persona</span>
-      </div>
-      <div class="medidor">
-        <div class="medidor-fila"><span>Tiempo sin moverse <b id="tQuieto">--</b></span><span>Alerta a los <b id="tUmbral">1 min</b></span></div>
-        <div id="segmentos" class="segmentos" aria-hidden="true"></div>
-      </div>
-      <button id="silenciar" class="btn" type="button" hidden>Silenciar alarma</button>
-    </section>
+      <span id="mapaNota" class="montaje">radar en la pared</span>
+    </div>
+    <canvas id="mapa" role="img" aria-label="Vista desde arriba con la posición de las personas frente al radar"></canvas>
+    <div class="leyenda">
+      <span><i style="background:var(--mov)"></i>En actividad</span>
+      <span><i style="background:var(--quieto)"></i>En reposo</span>
+      <span><i style="background:var(--alerta)"></i>Alerta</span>
+      <span><i class="anillo"></i>Acompañante</span>
+    </div>
+    <div class="medidor">
+      <div class="medidor-fila"><span>Tiempo en reposo <b id="tQuieto">--</b></span><span>Aviso a los <b id="tUmbral">1 min</b></span></div>
+      <div id="segmentos" class="segmentos" aria-hidden="true"></div>
+    </div>
+  </section>
 
-    <section class="lecturas" aria-label="Lecturas">
-      <div class="lectura"><span class="etiqueta">Personas</span><b id="nPersonas">0</b></div>
-      <div class="lectura"><span class="etiqueta">Distancia</span><b id="distancia">--</b></div>
-      <div class="lectura"><span class="etiqueta">Entradas</span><b id="entradas">0</b></div>
-    </section>
-    <details class="panel">
-      <summary>Ajustes del sensor</summary>
-      <div class="ajustes">
-        <label for="umbral">Avisar cuando la persona no se mueve durante
-          <select id="umbral">
-            <option value="20">20 segundos (demostración)</option>
-            <option value="60" selected>1 minuto</option>
-            <option value="300">5 minutos</option>
-            <option value="900">15 minutos</option>
-            <option value="1800">30 minutos</option>
-          </select>
+  <section class="lecturas" aria-label="Lecturas">
+    <div class="lectura"><span class="etiqueta">Personas</span><b id="nPersonas">0</b></div>
+    <div class="lectura"><span class="etiqueta">Distancia</span><b id="distancia">--</b></div>
+    <div class="lectura"><span class="etiqueta">Ingresos</span><b id="entradas">0</b></div>
+  </section>
+
+  <!-- Bitácora de eventos en lenguaje sencillo -->
+  <section class="panel" aria-label="Actividad reciente">
+    <h2 class="bitacora-titulo">Actividad reciente</h2>
+    <ul id="bitacoraLista" class="bitacora-lista">
+      <li><span class="bitacora-dot" style="background:var(--muted)"></span><span class="bitacora-hora">--:--</span><span>Esperando actividad del sensor…</span></li>
+    </ul>
+  </section>
+
+  <details class="panel">
+    <summary>Configuración y Wi-Fi</summary>
+    <div class="ajustes">
+      <label for="umbral">Avisar si la persona permanece inmóvil durante
+        <select id="umbral">
+          <option value="20">20 segundos (prueba rápida)</option>
+          <option value="60" selected>1 minuto</option>
+          <option value="300">5 minutos</option>
+          <option value="900">15 minutos</option>
+          <option value="1800">30 minutos</option>
+        </select>
+      </label>
+      <label for="montaje">Ubicación del sensor
+        <select id="montaje">
+          <option value="pared">En pared, mesa o repisa (frente a la habitación)</option>
+          <option value="techo">En el techo (mirando hacia el suelo)</option>
+        </select>
+      </label>
+      <label for="telEmergencia">Teléfono de contacto para emergencias
+        <input id="telEmergencia" type="tel" placeholder="Ej. 911 o número de un familiar" value="911">
+      </label>
+      <label class="check" for="sonido"><input id="sonido" type="checkbox" checked>Activar alarma sonora y vibración</label>
+      <label class="check" for="caida"><input id="caida" type="checkbox" checked>Detección rápida de caída brusca</label>
+
+      <div id="zonaWifi" class="wifi" hidden>
+        <h3>Conectar sensor a Wi-Fi con internet</h3>
+        <p id="wifiEstado" class="wifi-estado">Consultando…</p>
+        <label for="wifiRed">Nombre de la red Wi-Fi
+          <input id="wifiRed" type="text" list="wifiLista" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Selecciona o escribe la red">
+          <datalist id="wifiLista"></datalist>
         </label>
-        <label for="montaje">Cómo está colocado el radar
-          <select id="montaje">
-            <option value="pared">En la pared o la mesa (vertical)</option>
-            <option value="techo">En el techo (mirando al piso)</option>
-          </select>
+        <label for="wifiClave">Contraseña
+          <input id="wifiClave" type="password" autocomplete="off" placeholder="Contraseña del Wi-Fi">
         </label>
-        <label class="check" for="sonido"><input id="sonido" type="checkbox" checked>Sonido y vibración en la alerta</label>
-        <div id="zonaWifi" class="wifi" hidden>
-          <h3>Wi-Fi del sensor</h3>
-          <p id="wifiEstado" class="wifi-estado">Consultando…</p>
-          <label for="wifiRed">Red con internet de este lugar
-            <input id="wifiRed" type="text" list="wifiLista" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Nombre de la red">
-            <datalist id="wifiLista"></datalist>
-          </label>
-          <label for="wifiClave">Contraseña de esa red
-            <input id="wifiClave" type="password" autocomplete="off" placeholder="Contraseña">
-          </label>
-          <div class="fila-botones">
-            <button id="wifiGuardar" class="btn lleno" type="button">Guardar y reiniciar</button>
-            <button id="wifiBuscar" class="btn" type="button">Buscar redes</button>
-          </div>
-          <p class="wifi-estado">Es opcional: sin ella SENTIO funciona igual en su propia red. Con ella también se puede ver desde lejos por internet.</p>
-        </div>
-        <div id="zonaRadar" class="wifi" hidden>
-          <h3>Radar</h3>
-          <p id="radarEstado" class="wifi-estado">Consultando…</p>
-          <div class="fila-botones">
-            <button id="radarAjustar" class="btn lleno" type="button">Ajustar radar (recomendado)</button>
-          </div>
-          <p class="wifi-estado">Lo pone en modo pared, con sensibilidad alta y su área de detección de fábrica. Necesita el cable del RX0 del radar al D17 del ESP32.</p>
-        </div>
-        <div id="zonaInstalar" hidden>
-          <button id="btnInstalar" class="btn lleno" type="button">Instalar SENTIO en este celular</button>
-          <p id="notaInstalar" class="instalar-nota" hidden>En iPhone: toca el botón <b>Compartir</b> de Safari y elige <b>Agregar a inicio</b>.</p>
-        </div>
         <div class="fila-botones">
-          <button id="btnDemo" class="btn" type="button">Modo demo</button>
+          <button id="wifiGuardar" class="btn lleno" type="button">Guardar y conectar</button>
+          <button id="wifiBuscar" class="btn" type="button">Buscar redes</button>
+        </div>
+      </div>
+
+      <details class="wifi">
+        <summary style="font-size:0.86rem;color:var(--muted);">Opciones de prueba y diagnóstico</summary>
+        <div class="fila-botones" style="padding-top:10px;">
+          <button id="btnDemo" class="btn" type="button">Simular demostración</button>
           <button id="btnLimpiar" class="btn" type="button">Reiniciar contadores</button>
         </div>
-      </div>
-    </details>
+      </details>
+    </div>
+  </details>
 
-  <p class="pie"><b>SENTIO</b> · ITS Huetamo · Ingeniería en Sistemas Computacionales · Sistemas Programables</p>
+  <p class="pie"><b>SENTIO</b> · ITS Huetamo · Ingeniería en Sistemas Computacionales</p>
 </div>
 
 <div id="guia" class="guia" role="dialog" aria-modal="true" aria-labelledby="guiaTitulo" hidden>
@@ -297,30 +292,27 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
 <script>
 (() => {
   "use strict";
-  // ---------- MQTT: broker público de HiveMQ por WebSocket seguro ----------
-  const BROKER = "wss://broker.hivemq.com:8884/mqtt";
-  const LIB_MQTT = "https://unpkg.com/mqtt@5.15.0/dist/mqtt.min.js";
-  // ---------- Modo sin internet ----------
-  // Si la página la entrega el propio sensor (red Wi-Fi «SENTIO», http://192.168.4.1), los datos llegan
-  // directo del ESP32: la página le pide las líneas nuevas 5 veces por segundo (/datos). ?sensor=IP fuerza este modo.
+  const BROKER      = "wss://broker.emqx.io:8084/mqtt";
+  const LIB_MQTT    = "https://unpkg.com/mqtt@5.15.0/dist/mqtt.min.js";
+  const URL_PUBLICA = "https://jjovanm.github.io/Radar/mqtt.html";
+
   const parametros = new URLSearchParams(location.search);
   const SENSOR = parametros.get("sensor") ||
     (location.protocol === "http:" && !["localhost", "127.0.0.1", ""].includes(location.hostname) ? location.hostname : "");
   const LOCAL = !!SENSOR;
-  const TEMA = "itshuetamo/radar-presencia/jjovanm";   // igual que TEMA_BASE en radar_mqtt.ino
+  const TEMA = "itshuetamo/radar-presencia/jjovanm";
 
-  // ---------- Calibración del mapa (se fija una vez al instalar el radar) ----------
-  const EJES = "auto";        // "auto" o un par: "xz", "zx", "xy", "yx", "yz", "zy"
-  const INVERTIR = false;     // true si el punto se mueve al lado contrario de la persona
+  const EJES = "auto";
+  const INVERTIR = false;
 
-  // ---------- Parámetros del seguimiento ----------
-  const ALCANCE = 3.0, UMBRAL_MOV = 0.15, VENT_MOV = 1.5, SIN_PERSONA = 2.0, RECORRIDO = 10;
-  const SALTO_MAX = 0.8, CONFIRMAR = 0.5, OLVIDAR = 1.2, SUAV = 0.35, VENT_CONTEO = 1.5;
+  // Parámetros optimizados: filtro contra micro-ruido y retención de 3 personas
+  const ALCANCE = 3.0, UMBRAL_MOV = 0.38, VENT_MOV = 2.0, SIN_PERSONA = 2.0, RECORRIDO = 10;
+  const SALTO_MAX = 0.9, CONFIRMAR = 0.3, OLVIDAR = 2.0, VENT_CONTEO = 2.0;
   const SIN_DATOS = 3.0, N_SEG = 24;
 
   const $ = (id) => document.getElementById(id);
   const ahora = () => performance.now() / 1000;
-  const hora = () => new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+  const horaActual = () => new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
   const fmt = (s) => { s = Math.floor(s); return s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s` : `${s} s`; };
   const dist3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -328,23 +320,51 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
   $("segmentos").innerHTML = "<i></i>".repeat(N_SEG);
   const segs = [...$("segmentos").children];
 
-  // ---------- Ajustes guardados en este equipo ----------
   const leer = (k, d) => { try { const v = localStorage.getItem("radar." + k); return v === null ? d : JSON.parse(v); } catch { return d; } };
-  const guardar = (k, v) => { try { localStorage.setItem("radar." + k, JSON.stringify(v)); } catch { /* sin almacenamiento */ } };
-  const cfg = { umbral: leer("umbral", 60), montaje: leer("montaje", "pared"), sonido: leer("sonido", true) };
-  $("umbral").value = String(cfg.umbral); $("montaje").value = cfg.montaje; $("sonido").checked = cfg.sonido;
-  for (const k of ["umbral", "montaje"]) $(k).addEventListener("change", (e) => { cfg[k] = k === "umbral" ? Number(e.target.value) : e.target.value; guardar(k, cfg[k]); });
-  $("sonido").addEventListener("change", (e) => { cfg.sonido = e.target.checked; guardar("sonido", cfg.sonido); });
+  const guardar = (k, v) => { try { localStorage.setItem("radar." + k, JSON.stringify(v)); } catch {} };
+  const cfg = {
+    umbral: leer("umbral", 60),
+    montaje: leer("montaje", "pared"),
+    sonido: leer("sonido", true),
+    caida: leer("caida", true),
+    tel: leer("tel", "911")
+  };
+  $("umbral").value = String(cfg.umbral);
+  $("montaje").value = cfg.montaje;
+  $("sonido").checked = cfg.sonido;
+  $("caida").checked = cfg.caida;
+  $("telEmergencia").value = cfg.tel;
+  $("btnLlamar").href = `tel:${cfg.tel.replace(/\s+/g, "")}`;
 
-  // ---------- Estado y seguimiento de personas ----------
+  for (const k of ["umbral", "montaje"]) $(k).addEventListener("change", (e) => { cfg[k] = k === "umbral" ? Number(e.target.value) : e.target.value; guardar(k, cfg[k]); });
+  for (const k of ["sonido", "caida"]) $(k).addEventListener("change", (e) => { cfg[k] = e.target.checked; guardar(k, cfg[k]); });
+  $("telEmergencia").addEventListener("input", (e) => {
+    cfg.tel = e.target.value.trim() || "911";
+    guardar("tel", cfg.tel);
+    $("btnLlamar").href = `tel:${cfg.tel.replace(/\s+/g, "")}`;
+  });
+
+  // Bitácora en lenguaje sencillo
+  const eventos = [];
+  let ultimoEstadoLog = "";
+  function registrarEvento(clave, texto, color = "var(--brand)") {
+    if (clave === ultimoEstadoLog) return;
+    ultimoEstadoLog = clave;
+    eventos.unshift({ hora: horaActual(), texto, color });
+    if (eventos.length > 4) eventos.pop();
+    $("bitacoraLista").innerHTML = eventos.map((ev) =>
+      `<li><span class="bitacora-dot" style="background:${ev.color}"></span><span class="bitacora-hora">${ev.hora}</span><span>${ev.texto}</span></li>`
+    ).join("");
+  }
+
   let sigId = 1;
   const E = {};
   function reiniciar() {
     Object.assign(E, { pistas: [], principal: null, posiciones: [], hist: [], presente: false, moviendose: false,
-      ultimoObj: null, ultimoMov: null, personas: 0, otros: [], entradas: 0, alerta: false, pulso: null, resp: null, ultimoDato: null });
+      ultimoObj: null, ultimoMov: null, entradaT: null, personas: 0, otros: [], entradas: 0, alerta: false,
+      caidaDetectada: null, alertaCaida: false, pulso: null, resp: null, ultimoDato: null });
   }
   reiniciar();
-
 
   function agregarPos(t, objs) {
     E.ultimoDato = t;
@@ -355,12 +375,16 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
       for (let i = 1; i < libres.length; i++) if (dist3(libres[i], p.pos) < dist3(libres[mejor], p.pos)) mejor = i;
       if (dist3(libres[mejor], p.pos) <= SALTO_MAX) {
         const o = libres.splice(mejor, 1)[0];
-        p.pos = p.pos.map((v, i) => v + SUAV * (o[i] - v)); p.ultima = t; p.vistas++;
+        const salto = dist3(o, p.pos);
+        // Zona muerta: micro-cambios (< 12 cm) por respiración se amortiguan al 6%
+        const factor = salto < 0.12 ? 0.06 : 0.22;
+        p.pos = p.pos.map((v, i) => v + factor * (o[i] - v));
+        p.ultima = t; p.vistas++;
       }
     }
     for (const o of libres) E.pistas.push({ id: sigId++, pos: o.slice(), inicio: t, ultima: t, vistas: 1 });
     E.pistas = E.pistas.filter((p) => t - p.ultima <= OLVIDAR);
-    const conf = E.pistas.filter((p) => t - p.inicio >= CONFIRMAR && p.vistas >= 3 && t - p.ultima <= 0.6);
+    const conf = E.pistas.filter((p) => t - p.inicio >= CONFIRMAR && p.vistas >= 2 && t - p.ultima <= 0.8);
 
     E.hist.push([t, conf.length]);
     while (E.hist.length && t - E.hist[0][0] > VENT_CONTEO) E.hist.shift();
@@ -375,7 +399,10 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
       E.principal = prin.id;
     }
     if (prin) {
-      if (!E.presente) { E.presente = true; E.entradas++; E.ultimoMov = t; }
+      if (!E.presente) {
+        E.presente = true; E.entradas++; E.ultimoMov = t; E.entradaT = t;
+        registrarEvento("entrada", "Persona detectada en la habitación", "var(--mov)");
+      }
       E.ultimoObj = t;
       E.posiciones.push([t, ...prin.pos]);
       E.otros = conf.filter((p) => p !== prin).slice(0, Math.max(0, E.personas - 1)).map((p) => p.pos);
@@ -385,11 +412,38 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
 
   function actualizar(t) {
     if (E.presente && (E.ultimoObj === null || t - E.ultimoObj > SIN_PERSONA)) {
-      Object.assign(E, { presente: false, moviendose: false, personas: 0, otros: [], principal: null, posiciones: [], alerta: false });
+      Object.assign(E, { presente: false, moviendose: false, personas: 0, otros: [], principal: null, posiciones: [], alerta: false, caidaDetectada: null, alertaCaida: false });
       detenerAlarma();
+      registrarEvento("salida", "Habitación despejada (sin presencia)", "var(--muted)");
     }
     while (E.posiciones.length && t - E.posiciones[0][0] > RECORRIDO) E.posiciones.shift();
     if (!E.presente) return;
+
+    // Detección de caída brusca (evaluación de ejes verticales Y/Z)
+    const ventanaCaida = E.posiciones.filter((p) => t - p[0] <= 1.8);
+    if (cfg.caida && ventanaCaida.length >= 4) {
+      const p0 = ventanaCaida[0];
+      const p1 = ventanaCaida[ventanaCaida.length - 1];
+      const desplazamientoBrusco = Math.max(Math.abs(p1[2] - p0[2]), Math.abs(p1[3] - p0[3]));
+      if (desplazamientoBrusco > 0.45 && E.caidaDetectada === null) {
+        E.caidaDetectada = { t, yRef: p1[2], zRef: p1[3] };
+      }
+    }
+
+    if (E.caidaDetectada !== null) {
+      const ult = E.posiciones[E.posiciones.length - 1];
+      const difActual = Math.max(Math.abs(ult[2] - E.caidaDetectada.yRef), Math.abs(ult[3] - E.caidaDetectada.zRef));
+      if (difActual > 0.35) {
+        E.caidaDetectada = null;
+        E.alertaCaida = false;
+      } else if (t - E.caidaDetectada.t >= 2.5 && !E.alertaCaida) {
+        E.alertaCaida = true;
+        E.alerta = true;
+        iniciarAlarma("¡Posible caída detectada!", "Se registró un descenso brusco y la persona permanece en el suelo.");
+        registrarEvento("caida", "¡Alerta! Posible caída detectada", "var(--alerta)");
+      }
+    }
+
     const rec = E.posiciones.filter((p) => t - p[0] <= VENT_MOV);
     if (rec.length >= 2) {
       const r = [1, 2, 3].map((i) => Math.max(...rec.map((p) => p[i])) - Math.min(...rec.map((p) => p[i])));
@@ -397,24 +451,26 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
       if (E.moviendose) E.ultimoMov = t;
     }
     const q = quieto(t);
-    if (q >= cfg.umbral && !E.alerta) { E.alerta = true; iniciarAlarma(); }
-    else if (q < cfg.umbral && E.alerta) { E.alerta = false; detenerAlarma(); }
+    if (q >= cfg.umbral && !E.alerta) {
+      E.alerta = true;
+      iniciarAlarma("¡Alerta de inmovilidad!", `La persona lleva ${fmt(q)} sin presentar movimiento.`);
+      registrarEvento("inmovil", `Alerta: sin movimiento durante ${fmt(q)}`, "var(--alerta)");
+    } else if (q < cfg.umbral && !E.alertaCaida && E.alerta) {
+      E.alerta = false;
+      detenerAlarma();
+      registrarEvento("reanudado", "Movimiento reanudado con normalidad", "var(--mov)");
+    }
   }
   const quieto = (t) => (E.presente && E.ultimoMov !== null ? Math.max(0, t - E.ultimoMov) : 0);
 
-  // ---------- Mensajes del ESP32 ----------
   function procesarLinea(linea) {
-    if (linea.startsWith("#")) return;   // diagnóstico del ESP32: no se muestra
+    if (linea.startsWith("#")) return;
     const p = linea.trim().split(",");
     const t = ahora();
     if (p[0] === "OBJ" && p.length >= 3) {
       const n = parseInt(p[1], 10) || 0, vals = p.slice(3, 3 + 3 * n).map(Number), objs = [];
       for (let i = 0; i + 2 < vals.length; i += 3) if (vals.slice(i, i + 3).every(Number.isFinite)) objs.push(vals.slice(i, i + 3));
       agregarPos(t, objs);
-    } else if (p[0] === "POS" && p.length >= 5) {
-      const n = parseInt(p[1], 10) || 0; agregarPos(t, n > 0 ? [p.slice(2, 5).map(Number)] : []);
-    } else if (p[0] === "CFG" && p.length >= 3) {
-      E.instRadar = Number(p[1]); E.sensRadar = Number(p[2]);   // 1 = radar en modo pared, 0 = techo, -1 = sin dato
     } else if (p[0] === "DATA" && p.length === 5) {
       const hr = Number(p[1]), br = Number(p[2]);
       E.pulso = hr >= 0 ? hr : null; E.resp = br >= 0 ? br : null;
@@ -422,14 +478,11 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
     }
   }
 
-  // ---------- Conexión MQTT ----------
-  // Temas: <tema>/datos (OBJ y DATA) y <tema>/estado ("en linea" / "desconectado")
   let cliente = null, pausado = false, radarEnLinea = false, enlace = "conectando";
   function aviso(html, info = false) { const a = $("aviso"); a.className = info ? "aviso info" : "aviso"; a.hidden = !html; if (html) a.innerHTML = html; }
-  let mqttCargando = null, avisoLejos = 0, sondeo = null, ultimaN = 0, ultimoOk = 0, vueltaLocal = 0;
-  const conectado = () => LOCAL ? ultimoOk > 0 && performance.now() - ultimoOk < 6000 : !!(cliente && cliente.connected);
+  let ws = null, wsReintento = null, mqttCargando = null, avisoLejos = 0;
+  const conectado = () => LOCAL ? !!(ws && ws.readyState === 1) : !!(cliente && cliente.connected);
 
-  // La biblioteca MQTT solo se descarga cuando hay internet; sin internet no se necesita.
   function cargarMqtt() {
     if (typeof mqtt !== "undefined") return Promise.resolve();
     if (!mqttCargando) mqttCargando = new Promise((ok, mal) => {
@@ -440,32 +493,20 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
     return mqttCargando;
   }
 
-  // Conexión directa al sensor (red SENTIO, sin internet): se piden las líneas nuevas 5 veces por segundo
-  // por la misma dirección que entregó la página (puerto 80).
   function conectarLocal() {
     detenerDemo(false);
-    clearTimeout(sondeo);
+    clearTimeout(wsReintento);
     pausado = false; enlace = "conectando"; radarEnLinea = false; botonConexion();
-    const vuelta = ++vueltaLocal;
-    const pedir = async () => {
-      if (vuelta !== vueltaLocal || pausado || demoTimer) return;
-      const ctl = new AbortController(), tope = setTimeout(() => ctl.abort(), 2500);
-      try {
-        const r = await fetch(`http://${SENSOR}/datos?n=${ultimaN}`, { cache: "no-store", signal: ctl.signal });
-        const txt = await r.text();
-        if (vuelta !== vueltaLocal) return;
-        if (!ultimoOk || enlace !== "directo") { aviso(""); pedirPantallaEncendida(); }
-        ultimoOk = performance.now(); enlace = "directo"; radarEnLinea = true;
-        for (const l of txt.split("\n")) {
-          if (l.startsWith("#N,")) ultimaN = Number(l.slice(3)) || 0;
-          else if (l.trim()) procesarLinea(l);
-        }
-      } catch {
-        if (performance.now() - ultimoOk > 6000) { enlace = "sinsensor"; radarEnLinea = false; }
-      } finally { clearTimeout(tope); }
-      if (vuelta === vueltaLocal && !pausado && !demoTimer) sondeo = setTimeout(pedir, 200);
+    try { ws = new WebSocket(`ws://${SENSOR}:81/`); } catch { ws = null; }
+    if (!ws) { enlace = "sinsensor"; wsReintento = setTimeout(conectarLocal, 2000); return; }
+    ws.onopen = () => { aviso(""); enlace = "directo"; radarEnLinea = true; pedirPantallaEncendida(); };
+    ws.onmessage = (e) => { for (const l of String(e.data).split("\n")) if (l.trim()) procesarLinea(l); };
+    ws.onclose = () => {
+      radarEnLinea = false;
+      if (pausado || demoTimer) return;
+      enlace = "sinsensor";
+      clearTimeout(wsReintento); wsReintento = setTimeout(conectarLocal, 2000);
     };
-    pedir();
   }
 
   function botonConexion() {
@@ -479,44 +520,41 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
       detenerDemo(false); pausado = false; enlace = "conectando"; botonConexion();
       cargarMqtt().then(conectar).catch(() => {
         enlace = "sinlib";
-        aviso("<b>Este equipo no tiene internet.</b> Si estás junto al sensor, conéctate a la red Wi-Fi <b>SENTIO</b> y abre <b>192.168.4.1</b>.", true);
+        aviso("<b>Sin acceso a internet.</b> Si estás cerca del sensor, conéctate a la red Wi-Fi <b>SENTIO</b> y abre <b>192.168.4.1</b>.", true);
         setTimeout(() => { if (enlace === "sinlib" && !pausado && !demoTimer) conectar(); }, 5000);
       });
       return;
     }
     detenerDemo(false);
     pausado = false; enlace = "conectando"; radarEnLinea = false; botonConexion();
-    const tema = TEMA;
     cliente = mqtt.connect(BROKER, {
       clientId: "sentio-" + Math.random().toString(16).slice(2, 10),
       clean: true, keepalive: 30, reconnectPeriod: 3000, connectTimeout: 10000,
     });
     cliente.on("connect", () => {
       aviso(""); enlace = "broker";
-      cliente.subscribe([tema + "/datos", tema + "/estado"], { qos: 0 });
+      cliente.subscribe([TEMA + "/datos", TEMA + "/estado"], { qos: 0 });
       pedirPantallaEncendida();
     });
     cliente.on("message", (t, msg) => {
       const texto = msg.toString();
-      if (t === tema + "/datos") { for (const l of texto.split("\n")) if (l.trim()) procesarLinea(l); }
-      else if (t === tema + "/estado") radarEnLinea = texto.trim() === "en linea";
+      if (t === TEMA + "/datos") { for (const l of texto.split("\n")) if (l.trim()) procesarLinea(l); }
+      else if (t === TEMA + "/estado") radarEnLinea = texto.trim() === "en linea";
     });
     cliente.on("reconnect", () => { if (!pausado) enlace = "conectando"; });
     cliente.on("offline", () => { if (!pausado) enlace = "sininternet"; });
-    cliente.on("error", (err) => aviso(`<b>Error de MQTT:</b> ${err && err.message ? err.message : err}. Revisa la conexión a internet.`));
   }
   function pausar() {
     if (cliente) { cliente.end(true); cliente = null; }
-    clearTimeout(sondeo); vueltaLocal++;
+    clearTimeout(wsReintento); if (ws) { ws.onclose = null; ws.close(); ws = null; }
     pausado = true; radarEnLinea = false; enlace = "pausa"; botonConexion();
   }
   $("btnConectar").addEventListener("click", () => (pausado || demoTimer ? conectar() : pausar()));
 
   let wakeLock = null;
-  async function pedirPantallaEncendida() { try { wakeLock = await navigator.wakeLock?.request("screen"); } catch { /* opcional */ } }
+  async function pedirPantallaEncendida() { try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {} }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && conectado()) pedirPantallaEncendida(); });
 
-  // ---------- Alarma: sonido y vibración ----------
   let audio = null, alarmaTimer = null;
   function pitido() {
     if (!cfg.sonido) return;
@@ -530,54 +568,67 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
         g.gain.exponentialRampToValueAtTime(0.0001, t0 + k * 0.35 + 0.25);
         o.start(t0 + k * 0.35); o.stop(t0 + k * 0.35 + 0.3);
       }
-    } catch { /* sin audio */ }
-    try { navigator.vibrate?.([300, 150, 300, 150, 300]); } catch { /* sin vibración */ }
+    } catch {}
+    try { navigator.vibrate?.([300, 150, 300, 150, 300]); } catch {}
   }
-  function iniciarAlarma() { $("silenciar").hidden = false; pitido(); clearInterval(alarmaTimer); alarmaTimer = setInterval(pitido, 6000); }
-  function detenerAlarma() { $("silenciar").hidden = true; clearInterval(alarmaTimer); alarmaTimer = null; }
-  $("silenciar").addEventListener("click", () => { clearInterval(alarmaTimer); alarmaTimer = null; $("silenciar").hidden = true; });
+  function iniciarAlarma(titulo = "¡Atención requerida!", desc = "Se detectó inmovilidad o caída.") {
+    $("emergenciaTitulo").textContent = titulo;
+    $("emergenciaDesc").textContent = desc;
+    $("tarjetaEmergencia").hidden = false;
+    pitido();
+    clearInterval(alarmaTimer);
+    alarmaTimer = setInterval(pitido, 6000);
+  }
+  function detenerAlarma() {
+    $("tarjetaEmergencia").hidden = true;
+    clearInterval(alarmaTimer);
+    alarmaTimer = null;
+  }
+  $("btnEstoyBien").addEventListener("click", () => {
+    detenerAlarma();
+    E.alerta = false;
+    E.alertaCaida = false;
+    E.caidaDetectada = null;
+    E.ultimoMov = ahora();
+    registrarEvento("ok", "Alerta atendida por el usuario", "var(--ok)");
+  });
   document.addEventListener("pointerdown", () => { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume?.(); } catch {} }, { once: true });
 
-  // ---------- Modo demo (datos simulados, sin radar) ----------
   let demoTimer = null, demoT0 = 0;
   function iniciarDemo() {
     if (cliente) { cliente.end(true); cliente = null; }
-    clearTimeout(sondeo); vueltaLocal++;
+    clearTimeout(wsReintento); if (ws) { ws.onclose = null; ws.close(); ws = null; }
     pausado = false; radarEnLinea = false; enlace = "demo";
     reiniciar(); demoT0 = ahora();
-    $("btnDemo").textContent = "Detener demo";
+    $("btnDemo").textContent = "Detener simulación";
     if (cfg.umbral > 60) { cfg.umbral = 20; $("umbral").value = "20"; }
-   
     demoTimer = setInterval(() => {
-      const t = (ahora() - demoT0) % 70; let n = 1, x = 0, z = 0;
-      if (t < 5) n = 0;
-      else if (t < 15) { const a = (t - 5) / 10; x = 1.6 - 1.4 * a; z = 2.6 - 1.2 * a; }
-      else if (t < 55) { x = 0.2; z = 1.4; }
-      else if (t < 63) { const a = (t - 55) / 8; x = 0.2 - 1.8 * a; z = 1.4 + 1.3 * a; }
+      const t = (ahora() - demoT0) % 70; let n = 1, x = 0, y = 0.4, z = 1.6;
+      if (t < 4) n = 0;
+      else if (t < 12) { const a = (t - 4) / 8; x = 1.2 - 1.0 * a; z = 2.4 - 0.8 * a; }
+      else if (t < 18) { const a = (t - 12) / 1.4; y = Math.max(-0.35, 0.4 - 0.75 * Math.min(1, a)); x = 0.2; z = 1.6; }
+      else if (t < 55) { x = 0.2; y = -0.35; z = 1.6; }
       else n = 0;
-      const j = () => (Math.random() - 0.5) * 0.06, objs = [];
-      if (n) { objs.push([x + j(), -0.4 + j(), z + j()]); if (t > 25 && t < 40) objs.push([-1.8 + 3 * ((t - 25) / 15), -0.4, 2.5]); }
+      const j = () => (Math.random() - 0.5) * 0.04, objs = [];
+      if (n) objs.push([x + j(), y + j(), z + j()]);
       agregarPos(ahora(), objs);
     }, 100);
     botonConexion();
   }
-  // Al terminar la demo se vuelve a conectar sola al broker.
   function detenerDemo(reconectar = true) {
     if (!demoTimer) return;
-    clearInterval(demoTimer); demoTimer = null; $("btnDemo").textContent = "Modo demo";
+    clearInterval(demoTimer); demoTimer = null; $("btnDemo").textContent = "Simular demostración";
     reiniciar(); detenerAlarma();
     if (reconectar) conectar();
   }
   $("btnDemo").addEventListener("click", () => (demoTimer ? detenerDemo() : iniciarDemo()));
   $("btnLimpiar").addEventListener("click", () => { reiniciar(); detenerAlarma(); });
 
-  // ---------- Dibujo ----------
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   let C = {};
   const leerColores = () => { C = Object.fromEntries(["--ink", "--muted", "--line", "--brand", "--scope", "--scope-line", "--scope-text", "--scope-fov", "--sweep", "--mov", "--quieto", "--alerta", "--otro", "--chispa"].map((k) => [k, css(k)])); };
   leerColores();
   matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", leerColores);
-  new MutationObserver(leerColores).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
   function prep(cv) {
     const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
@@ -586,21 +637,16 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
     const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, r.width, r.height);
     return [ctx, r.width, r.height];
   }
-  // En modo pared el radar da x = lado, y = frente, z = altura; si está en modo techo pero colgado de frente, el frente sale en z.
-  function ejesMapa() {
-    const e = EJES !== "auto" ? EJES : (E.instRadar === 1 || cfg.montaje === "techo") ? "xy" : "xz";
-    return ["xyz".indexOf(e[0]), "xyz".indexOf(e[1])];
-  }
+  function ejesMapa() { const e = EJES === "auto" ? (cfg.montaje === "techo" ? "xy" : "xz") : EJES; return ["xyz".indexOf(e[0]), "xyz".indexOf(e[1])]; }
   function aMapa(p) { const [h, v] = ejesMapa(); return [INVERTIR ? -p[h] : p[h], Math.abs(p[v])]; }
 
-  const A0 = -Math.PI * 5 / 6, A1 = -Math.PI / 6;   // campo de visión de ±60°
+  const A0 = -Math.PI * 5 / 6, A1 = -Math.PI / 6;
   function dibujarMapa(t) {
     const [ctx, W, H] = prep($("mapa"));
     const esc = Math.min(W / (2 * ALCANCE + 0.5), (H - 30) / (ALCANCE + 0.2));
     const ox = W / 2, oy = H - 22, R = ALCANCE * esc;
     const P = ([x, z]) => [ox + x * esc, oy - z * esc];
 
-    // Campo de visión y barrido
     ctx.fillStyle = C["--scope-fov"]; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.arc(ox, oy, R, A0, A1); ctx.closePath(); ctx.fill();
     if (!reducido && !pausado) {
       const k = (Math.sin(t * 1.4) + 1) / 2, a = A0 + (A1 - A0) * k, ancho = 0.22;
@@ -608,7 +654,6 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
       g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, C["--sweep"]);
       ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.arc(ox, oy, R, a - ancho / 2, a + ancho / 2); ctx.closePath(); ctx.fill();
     }
-    // Anillos de distancia y líneas de ángulo
     ctx.strokeStyle = C["--scope-line"]; ctx.lineWidth = 1;
     ctx.font = "500 10px 'IBM Plex Mono', monospace"; ctx.fillStyle = C["--scope-text"];
     for (const r of [1, 2, 3]) {
@@ -621,15 +666,12 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
       ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + Math.cos(a) * R, oy + Math.sin(a) * R); ctx.stroke();
       ctx.fillText(`${Math.abs(g)}°`, ox + Math.cos(a) * (R + 12), oy + Math.sin(a) * (R + 12) + 3);
     }
-    // Radar
     ctx.fillStyle = C["--chispa"]; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(ox - 13, oy - 5, 26, 10, 3) : ctx.rect(ox - 13, oy - 5, 26, 10); ctx.fill();
-    ctx.fillStyle = C["--scope-text"]; ctx.fillText("LD6002B", ox, oy + 19); ctx.textAlign = "left";
+    ctx.fillStyle = C["--scope-text"]; ctx.fillText("Sensor SENTIO", ox, oy + 19); ctx.textAlign = "left";
 
     if (!E.presente) return;
-    // Otras personas: anillos huecos
     for (const o of E.otros) { const [x, y] = P(aMapa(o)); ctx.strokeStyle = C["--otro"]; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.stroke(); }
     const col = E.alerta ? C["--alerta"] : E.moviendose ? C["--mov"] : C["--quieto"];
-    // Recorrido de los últimos 10 s
     if (E.posiciones.length > 1) {
       ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.lineCap = "round"; ctx.lineJoin = "round";
       const n = E.posiciones.length;
@@ -649,24 +691,27 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
     }
   }
 
-  // ---------- Pintar la pantalla ----------
-  // Estado de la conexión explicado en palabras sencillas para el usuario
-  function pintarConexion(hayDatos) {
+  function pintarConexion(hayDatos, t) {
     let txt, est;
-    if (enlace === "demo") [txt, est] = ["Modo demo (datos simulados)", "espera"];
-    else if (enlace === "pausa") [txt, est] = ["En pausa", "off"];
-    else if (enlace === "sinlib" || enlace === "sininternet") [txt, est] = ["Este equipo no tiene internet", "mal"];
-    else if (LOCAL && enlace === "sinsensor") [txt, est] = ["Sin conexión con el sensor: conéctate a la red Wi-Fi SENTIO", "mal"];
+    if (enlace === "demo") [txt, est] = ["Modo demostración", "espera"];
+    else if (enlace === "pausa") [txt, est] = ["Monitoreo en pausa", "off"];
+    else if (enlace === "sinlib" || enlace === "sininternet") [txt, est] = ["Sin acceso a internet", "mal"];
+    else if (LOCAL && enlace === "sinsensor") [txt, est] = ["Conéctate al Wi-Fi SENTIO", "mal"];
     else if (!conectado()) [txt, est] = ["Conectando…", "espera"];
-    else if (LOCAL && hayDatos) [txt, est] = ["Conectado directo al sensor · en vivo", "ok"];
-    else if (hayDatos) [txt, est] = ["Sensor conectado · en vivo", "ok"];
-    else if (radarEnLinea) [txt, est] = ["Sensor encendido, esperando lecturas…", "espera"];
-    else [txt, est] = ["El sensor está apagado o sin Wi-Fi", "mal"];
-    // Sensor apagado o sin internet en otro lugar: sugerir la red propia del sensor
+    else if (LOCAL && hayDatos) [txt, est] = ["Conexión directa · en vivo", "ok"];
+    else if (hayDatos) [txt, est] = ["Conectado por internet · en vivo", "ok"];
+    else if (radarEnLinea) [txt, est] = ["Sensor listo, esperando lecturas…", "espera"];
+    else [txt, est] = ["Sensor apagado o sin Wi-Fi", "mal"];
+
+    const badge = $("badgeSenal");
+    if (!hayDatos) badge.textContent = "Sin señal";
+    else if (E.presente && E.entradaT && t - E.entradaT < 3.0) badge.textContent = "Calibrando…";
+    else badge.textContent = "Señal óptima";
+
     if (!LOCAL && est === "mal" && enlace !== "sinlib") {
       if (!avisoLejos) avisoLejos = performance.now();
       if (performance.now() - avisoLejos > 8000 && $("aviso").hidden)
-        aviso("¿El sensor está en un lugar sin internet? Conecta este celular a la red Wi-Fi <b>SENTIO</b> (contraseña <b>sentio2026</b>) y abre <b>192.168.4.1</b>.", true);
+        aviso("¿El sensor está sin internet? Conecta tu celular al Wi-Fi <b>SENTIO</b> (clave <b>sentio2026</b>) y abre <b>192.168.4.1</b>.", true);
     } else if (avisoLejos) { avisoLejos = 0; if ($("aviso").classList.contains("info")) aviso(""); }
     $("conexion").dataset.s = est;
     $("enlaceTxt").textContent = txt;
@@ -676,14 +721,15 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
     const t = ahora();
     actualizar(t);
     const hayDatos = E.ultimoDato !== null && t - E.ultimoDato <= SIN_DATOS;
-    let e = "nadie", titulo = "Sin datos", sub = "Esperando información del radar.";
-    if (enlace === "pausa") { titulo = "En pausa"; sub = "La recepción de datos está detenida."; }
+    let e = "nadie", titulo = "Sin señal", sub = "Esperando lectura del sensor.";
+    if (enlace === "pausa") { titulo = "En pausa"; sub = "La vigilancia está pausada."; }
     else if (hayDatos) {
-      if (!E.presente) { titulo = "Sin persona"; sub = "No hay nadie en el área del radar."; }
-      else if (E.alerta) { e = "alerta"; titulo = "¡Alerta! Inmóvil"; sub = `Lleva ${fmt(quieto(t))} sin moverse.`; }
-      else if (E.moviendose) { e = "mov"; titulo = "En movimiento"; sub = "Persona detectada y moviéndose."; }
-      else { e = "quieto"; titulo = "Persona quieta"; sub = "Persona detectada sin moverse."; }
-    } else if (!radarEnLinea && conectado()) { sub = "El ESP32 no está en línea (apagado o sin Wi-Fi)."; }
+      if (!E.presente) { titulo = "Habitación libre"; sub = "No se detecta presencia en el área."; }
+      else if (E.alertaCaida) { e = "alerta"; titulo = "¡Posible caída!"; sub = "Descenso brusco detectado; persona en el suelo."; }
+      else if (E.alerta) { e = "alerta"; titulo = "¡Sin movimiento!"; sub = `Lleva ${fmt(quieto(t))} en reposo continuo.`; }
+      else if (E.moviendose) { e = "mov"; titulo = "En actividad"; sub = "Persona detectada moviéndose."; }
+      else { e = "quieto"; titulo = "En reposo"; sub = "Persona presente y tranquila."; }
+    } else if (!radarEnLinea && conectado()) { sub = "El dispositivo no está conectado a internet."; }
     const v = $("visor"); v.dataset.e = e; v.classList.toggle("alerta", e === "alerta");
     $("estadoTitulo").textContent = titulo; $("estadoSub").textContent = sub;
 
@@ -693,26 +739,23 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
     $("tUmbral").textContent = fmt(cfg.umbral);
     $("nPersonas").textContent = String(E.presente ? Math.max(1, E.personas) : 0);
     const u = E.posiciones[E.posiciones.length - 1];
-    const [ih, iv] = ejesMapa();
-    $("distancia").innerHTML = E.presente && u ? `${Math.hypot(u[1 + ih], u[1 + iv]).toFixed(2)}<small>m</small>` : "--";
+    $("distancia").innerHTML = E.presente && u ? `${Math.hypot(u[1], u[2], u[3]).toFixed(2)}<small>m</small>` : "--";
     $("entradas").textContent = String(E.entradas);
-    $("mapaNota").textContent = cfg.montaje === "techo" ? "radar en el techo" : "radar en la pared";
-    pintarConexion(hayDatos);
+    $("mapaNota").textContent = cfg.montaje === "techo" ? "sensor en techo" : "sensor en pared";
+    pintarConexion(hayDatos, t);
     dibujarMapa(t);
   }
-  function ciclo() { pintar(); requestAnimationFrame(ciclo); }
-  requestAnimationFrame(ciclo);
+  requestAnimationFrame(function ciclo() { pintar(); requestAnimationFrame(ciclo); });
 
-  // ---------- Guía de bienvenida (se muestra la primera vez y con el botón ?) ----------
   const arcos = '<path d="M90 112a70 70 0 0 1 140 0" fill="none" stroke="#F2EFE7" stroke-width="5" stroke-linecap="round" opacity=".9"/><path d="M118 112a42 42 0 0 1 84 0" fill="none" stroke="#F2EFE7" stroke-width="5" stroke-linecap="round" opacity=".5"/><rect x="148" y="110" width="24" height="9" rx="3" fill="#FF7A59"/>';
   const PASOS = [
-    { t: "Bienvenido a SENTIO", x: "SENTIO avisa si hay alguien en la habitación y si se queda inmóvil, sin cámaras: un radar percibe el movimiento del cuerpo, hasta la respiración.",
-      d: `<svg viewBox="0 0 320 132">${arcos}<circle cx="196" cy="58" r="9" fill="#47D28E"/><circle cx="196" cy="58" r="18" fill="none" stroke="#47D28E" stroke-width="2" opacity=".5"/></svg>` },
-    { t: "Lee el estado de un vistazo", x: "El color te dice cómo está la persona y el visor muestra dónde se encuentra y a qué distancia del sensor.",
+    { t: "Bienvenido a SENTIO", x: "Cuida a quienes más importan sin invadir su privacidad: detecta presencia, reposo y caídas bruscas sin cámaras.",
+      d: `<svg viewBox="0 0 320 132">${arcos}<circle cx="196" cy="58" r="9" fill="#47D28E"/></svg>` },
+    { t: "Fácil de interpretar", x: "El color muestra el estado al instante y el mapa indica la ubicación de hasta 3 personas en la habitación.",
       d: `<svg viewBox="0 0 320 132">${arcos}<circle cx="128" cy="70" r="9" fill="#47D28E"/><circle cx="160" cy="46" r="9" fill="#A495FF"/><circle cx="196" cy="70" r="9" fill="#FF7158"/></svg>`,
-      e: '<div class="chips"><span style="background:var(--mov)">Se mueve</span><span style="background:var(--quieto)">Quieta</span><span style="background:var(--alerta)">Alerta</span></div>' },
-    { t: "Recibe la alerta", x: "Si alguien se queda quieto más del tiempo que elijas en Ajustes, sonará una alarma y el celular vibrará. Deja SENTIO abierto o instálalo como app.",
-      d: `<svg viewBox="0 0 320 132">${arcos}<circle cx="160" cy="58" r="10" fill="#FF7158"/><circle cx="160" cy="58" r="22" fill="none" stroke="#FF7158" stroke-width="2" opacity=".6"/><circle cx="160" cy="58" r="34" fill="none" stroke="#FF7158" stroke-width="2" opacity=".3"/></svg>` },
+      e: '<div class="chips"><span style="background:var(--mov)">En actividad</span><span style="background:var(--quieto)">En reposo</span><span style="background:var(--alerta)">Alerta</span></div>' },
+    { t: "Respuesta inmediata", x: "Ante una caída o inmovilidad prolongada, suena una alarma y puedes llamar a tu contacto de emergencia con un toque.",
+      d: `<svg viewBox="0 0 320 132">${arcos}<circle cx="160" cy="58" r="10" fill="#FF7158"/><circle cx="160" cy="58" r="22" fill="none" stroke="#FF7158" stroke-width="2" opacity=".6"/></svg>` },
   ];
   let paso = 0;
   function mostrarPaso() {
@@ -721,52 +764,24 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
     $("guiaDibujo").innerHTML = p.d; $("guiaExtra").innerHTML = p.e || "";
     [...$("guiaPuntos").children].forEach((i, k) => i.classList.toggle("on", k === paso));
     const ultimo = paso === PASOS.length - 1;
-    $("guiaSig").textContent = ultimo ? "Empezar" : "Siguiente";
-    $("guiaSaltar").textContent = ultimo ? "Ver demostración" : "Saltar";
+    $("guiaSig").textContent = ultimo ? "Comenzar" : "Siguiente";
+    $("guiaSaltar").textContent = ultimo ? "Ver simulación" : "Saltar";
   }
-  function abrirGuia() { paso = 0; mostrarPaso(); $("guia").hidden = false; $("guiaSig").focus(); }
-  function cerrarGuia() {
-    $("guia").hidden = true; guardar("guiaVista", true);
-    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume?.(); } catch { /* sin audio */ }
-  }
+  function abrirGuia() { paso = 0; mostrarPaso(); $("guia").hidden = false; }
+  function cerrarGuia() { $("guia").hidden = true; guardar("guiaVista", true); }
   $("guiaSig").addEventListener("click", () => { if (paso < PASOS.length - 1) { paso++; mostrarPaso(); } else cerrarGuia(); });
   $("guiaSaltar").addEventListener("click", () => { const ultimo = paso === PASOS.length - 1; cerrarGuia(); if (ultimo) iniciarDemo(); });
   $("btnAyuda").addEventListener("click", abrirGuia);
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("guia").hidden) cerrarGuia(); });
   if (!leer("guiaVista", false)) abrirGuia();
 
-  // ---------- Instalar como aplicación ----------
-  const instalada = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-  let avisoInstalar = null;
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault(); avisoInstalar = e;
-    if (!instalada) { $("zonaInstalar").hidden = false; $("btnInstalar").hidden = false; }
-  });
-  $("btnInstalar").addEventListener("click", async () => {
-    if (!avisoInstalar) return;
-    avisoInstalar.prompt();
-    try { await avisoInstalar.userChoice; } catch { /* cancelado */ }
-    avisoInstalar = null; $("zonaInstalar").hidden = true;
-  });
-  window.addEventListener("appinstalled", () => { $("zonaInstalar").hidden = true; });
-  if (!instalada && /iphone|ipad|ipod/i.test(navigator.userAgent)) {
-    $("zonaInstalar").hidden = false; $("btnInstalar").hidden = true; $("notaInstalar").hidden = false;
-  }
-  if ("serviceWorker" in navigator && location.protocol === "https:") {
-    navigator.serviceWorker.register("sw.js").catch(() => { /* la página funciona igual sin él */ });
-  }
-
-  // ---------- Wi-Fi del sensor (solo conectado a la red SENTIO) ----------
   async function estadoWifi() {
     try {
       const r = await fetch(`http://${SENSOR}/wifi`, { cache: "no-store" }); const j = await r.json();
       const red = j.red ? `«${j.red}»` : "";
-      const ip = j.ip ? ` En esa red también se abre con <b>http://${j.ip}</b>` : "";
-      $("wifiEstado").innerHTML = !j.red ? "Sin red con internet: SENTIO funciona solo en su propia red."
-        : j.internet ? `<b>Con internet</b> por ${red}: también se ve desde lejos en jjovanm.github.io/Radar/mqtt.html.${ip}`
-        : j.intentando ? `Conectándose a ${red}…`
-        : j.conectado ? `Conectado a ${red}, pero no llega al servidor de internet (código ${j.mqtt}). Revisa que esa red tenga internet.${ip}`
-        : `No encuentra ${red} o la contraseña no es correcta. Si cambiaste de lugar, elige la red de aquí.`;
+      $("wifiEstado").innerHTML = !j.red ? "Sin red externa: funcionando en modo local."
+        : j.internet ? `<b>Conectado a internet</b> por ${red}.`
+        : j.conectado ? `Conectado a ${red}, sincronizando nube…`
+        : `No se encuentra ${red}. Elige una red cercana.`;
       if (j.red && !$("wifiRed").value) $("wifiRed").value = j.red;
     } catch { $("wifiEstado").textContent = "No se pudo consultar al sensor."; }
   }
@@ -777,11 +792,11 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
         const j = await (await fetch(`http://${SENSOR}/redes`, { cache: "no-store" })).json();
         if (j.redes) {
           $("wifiLista").innerHTML = j.redes.map((r) => `<option value="${r.nombre.replace(/[&"<>]/g, "")}"></option>`).join("");
-          $("wifiBuscar").textContent = j.redes.length ? `${j.redes.length} redes encontradas` : "No se encontraron redes";
+          $("wifiBuscar").textContent = j.redes.length ? `${j.redes.length} redes listas` : "Sin redes";
           $("wifiRed").focus();
           break;
         }
-      } catch { /* se reintenta */ }
+      } catch {}
       await new Promise((ok) => setTimeout(ok, 1500));
     }
     setTimeout(() => { $("wifiBuscar").disabled = false; $("wifiBuscar").textContent = "Buscar redes"; }, 4000);
@@ -792,35 +807,21 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
       const r = await fetch(`http://${SENSOR}/wifi`, { method: "POST", body: new URLSearchParams({ red, clave }) });
       if (!r.ok) throw 0;
       $("wifiClave").value = "";
-      $("wifiEstado").innerHTML = red ? `Guardado. El sensor se reinicia y se conecta a «${red}». Si tu celular se cambia solo a esa red, abre <b>jjovanm.github.io/Radar/mqtt.html</b>; si sigue en la red SENTIO, esta página se reconecta sola.`
-        : "Red olvidada. El sensor se reinicia y funcionará solo en su propia red.";
-    } catch { $("wifiEstado").textContent = "No se pudo guardar. Revisa que sigas conectado a la red SENTIO."; }
-  }
-  // ---------- Radar (solo conectado a la red SENTIO) ----------
-  const nombreSens = ["baja (solo movimiento)", "media", "alta"];
-  async function estadoRadar(cmd = "") {
-    try {
-      const j = await (await fetch(`http://${SENSOR}/radar${cmd ? "?cmd=" + cmd : ""}`, { cache: "no-store" })).json();
-      $("radarEstado").innerHTML = j.instalacion < 0
-        ? (j.respuestas ? "El radar contestó, falta su configuración…" : "El radar no contesta comandos: revisa el cable RX0 del radar → D17 del ESP32.")
-        : `Colocación: <b>${j.instalacion === 1 ? "pared" : "techo"}</b> · sensibilidad: <b>${nombreSens[j.sensibilidad] || "?"}</b>`;
-    } catch { $("radarEstado").textContent = "No se pudo consultar al sensor."; }
+      if (red) {
+        $("wifiEstado").innerHTML = `Guardado. Abriendo vista remota por internet en 4 segundos…`;
+        setTimeout(() => { location.href = URL_PUBLICA; }, 4000);
+      } else {
+        $("wifiEstado").textContent = "Red borrada. Reiniciando en modo local.";
+      }
+    } catch { $("wifiEstado").textContent = "Error al guardar. Verifica que sigas en la red SENTIO."; }
   }
   if (LOCAL) {
-    $("zonaRadar").hidden = false;
-    $("radarAjustar").addEventListener("click", async () => {
-      $("radarEstado").textContent = "Ajustando el radar…"; await estadoRadar("configurar");
-      setTimeout(() => estadoRadar(), 4000);
-    });
-    $("montaje").addEventListener("change", (e) => setTimeout(() => estadoRadar(e.target.value === "techo" ? "techo" : "pared"), 100));
-    document.querySelector("details.panel").addEventListener("toggle", (e) => { if (e.target.open) estadoRadar(); });
     $("zonaWifi").hidden = false;
     $("wifiBuscar").addEventListener("click", buscarRedes);
     $("wifiGuardar").addEventListener("click", guardarWifi);
     document.querySelector("details.panel").addEventListener("toggle", (e) => { if (e.target.open) estadoWifi(); });
   }
 
-  // Con MQTT no hace falta emparejar: la página se conecta sola al abrirse.
   conectar();
 })();
 </script>
