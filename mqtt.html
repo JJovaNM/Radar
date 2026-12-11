@@ -258,6 +258,14 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
           </div>
           <p class="wifi-estado">Es opcional: sin ella SENTIO funciona igual en su propia red. Con ella también se puede ver desde lejos por internet.</p>
         </div>
+        <div id="zonaRadar" class="wifi" hidden>
+          <h3>Radar</h3>
+          <p id="radarEstado" class="wifi-estado">Consultando…</p>
+          <div class="fila-botones">
+            <button id="radarAjustar" class="btn lleno" type="button">Ajustar radar (recomendado)</button>
+          </div>
+          <p class="wifi-estado">Lo pone en modo pared, con sensibilidad alta y su área de detección de fábrica. Necesita el cable del RX0 del radar al D17 del ESP32.</p>
+        </div>
         <div id="zonaInstalar" hidden>
           <button id="btnInstalar" class="btn lleno" type="button">Instalar SENTIO en este celular</button>
           <p id="notaInstalar" class="instalar-nota" hidden>En iPhone: toca el botón <b>Compartir</b> de Safari y elige <b>Agregar a inicio</b>.</p>
@@ -405,6 +413,8 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
       agregarPos(t, objs);
     } else if (p[0] === "POS" && p.length >= 5) {
       const n = parseInt(p[1], 10) || 0; agregarPos(t, n > 0 ? [p.slice(2, 5).map(Number)] : []);
+    } else if (p[0] === "CFG" && p.length >= 3) {
+      E.instRadar = Number(p[1]); E.sensRadar = Number(p[2]);   // 1 = radar en modo pared, 0 = techo, -1 = sin dato
     } else if (p[0] === "DATA" && p.length === 5) {
       const hr = Number(p[1]), br = Number(p[2]);
       E.pulso = hr >= 0 ? hr : null; E.resp = br >= 0 ? br : null;
@@ -576,7 +586,11 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
     const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, r.width, r.height);
     return [ctx, r.width, r.height];
   }
-  function ejesMapa() { const e = EJES === "auto" ? (cfg.montaje === "techo" ? "xy" : "xz") : EJES; return ["xyz".indexOf(e[0]), "xyz".indexOf(e[1])]; }
+  // En modo pared el radar da x = lado, y = frente, z = altura; si está en modo techo pero colgado de frente, el frente sale en z.
+  function ejesMapa() {
+    const e = EJES !== "auto" ? EJES : (E.instRadar === 1 || cfg.montaje === "techo") ? "xy" : "xz";
+    return ["xyz".indexOf(e[0]), "xyz".indexOf(e[1])];
+  }
   function aMapa(p) { const [h, v] = ejesMapa(); return [INVERTIR ? -p[h] : p[h], Math.abs(p[v])]; }
 
   const A0 = -Math.PI * 5 / 6, A1 = -Math.PI / 6;   // campo de visión de ±60°
@@ -679,7 +693,8 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
     $("tUmbral").textContent = fmt(cfg.umbral);
     $("nPersonas").textContent = String(E.presente ? Math.max(1, E.personas) : 0);
     const u = E.posiciones[E.posiciones.length - 1];
-    $("distancia").innerHTML = E.presente && u ? `${Math.hypot(u[1], u[2], u[3]).toFixed(2)}<small>m</small>` : "--";
+    const [ih, iv] = ejesMapa();
+    $("distancia").innerHTML = E.presente && u ? `${Math.hypot(u[1 + ih], u[1 + iv]).toFixed(2)}<small>m</small>` : "--";
     $("entradas").textContent = String(E.entradas);
     $("mapaNota").textContent = cfg.montaje === "techo" ? "radar en el techo" : "radar en la pared";
     pintarConexion(hayDatos);
@@ -781,7 +796,24 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
         : "Red olvidada. El sensor se reinicia y funcionará solo en su propia red.";
     } catch { $("wifiEstado").textContent = "No se pudo guardar. Revisa que sigas conectado a la red SENTIO."; }
   }
+  // ---------- Radar (solo conectado a la red SENTIO) ----------
+  const nombreSens = ["baja (solo movimiento)", "media", "alta"];
+  async function estadoRadar(cmd = "") {
+    try {
+      const j = await (await fetch(`http://${SENSOR}/radar${cmd ? "?cmd=" + cmd : ""}`, { cache: "no-store" })).json();
+      $("radarEstado").innerHTML = j.instalacion < 0
+        ? (j.respuestas ? "El radar contestó, falta su configuración…" : "El radar no contesta comandos: revisa el cable RX0 del radar → D17 del ESP32.")
+        : `Colocación: <b>${j.instalacion === 1 ? "pared" : "techo"}</b> · sensibilidad: <b>${nombreSens[j.sensibilidad] || "?"}</b>`;
+    } catch { $("radarEstado").textContent = "No se pudo consultar al sensor."; }
+  }
   if (LOCAL) {
+    $("zonaRadar").hidden = false;
+    $("radarAjustar").addEventListener("click", async () => {
+      $("radarEstado").textContent = "Ajustando el radar…"; await estadoRadar("configurar");
+      setTimeout(() => estadoRadar(), 4000);
+    });
+    $("montaje").addEventListener("change", (e) => setTimeout(() => estadoRadar(e.target.value === "techo" ? "techo" : "pared"), 100));
+    document.querySelector("details.panel").addEventListener("toggle", (e) => { if (e.target.open) estadoRadar(); });
     $("zonaWifi").hidden = false;
     $("wifiBuscar").addEventListener("click", buscarRedes);
     $("wifiGuardar").addEventListener("click", guardarWifi);
