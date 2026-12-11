@@ -1,6 +1,6 @@
 // SENTIO · service worker: permite instalar la página como app y abrirla rápido.
 // Los datos del radar siempre llegan en vivo (por MQTT o directo del sensor); aquí solo se guardan los archivos de la página.
-const CACHE = "sentio-v3-1";
+const CACHE = "sentio-regreso";
 const ARCHIVOS = ["./mqtt.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
