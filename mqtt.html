@@ -322,7 +322,7 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
   const MOV_UMBRAL = { alta: 0.12, normal: 0.20, baja: 0.30 }, MOV_AHORA = 1.0, MOV_ANTES = [3.0, 2.0], MOV_SOSTENIDO = 0.5;
   // El LD6002B deja de reportar a una persona totalmente inmóvil a los pocos segundos. Si estaba quieta y
   // desaparece lejos del borde del área, se conserva en su último lugar ("retenida") y el conteo sigue.
-  const RETENER_QUIETA = 1.5, BORDE_ANGULO = 50;
+  const RETENER_QUIETA = 1.5, BORDE_ANGULO = 50, MAX_PERSONAS = 3;   // el LD6002B sigue hasta 3 personas
   const SALTO_MAX = 0.8, CONFIRMAR = 0.5, OLVIDAR = 1.2, SUAV = 0.35, VENT_CONTEO = 1.5;
   const SIN_DATOS = 3.0, N_SEG = 24;
   // ---------- Posible caída (experimental: calibrar con el radar real) ----------
@@ -371,12 +371,25 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
       for (let i = 1; i < libres.length; i++) if (dist3(libres[i], p.pos) < dist3(libres[mejor], p.pos)) mejor = i;
       if (dist3(libres[mejor], p.pos) <= SALTO_MAX) {
         const o = libres.splice(mejor, 1)[0];
-        p.pos = p.pos.map((v, i) => v + SUAV * (o[i] - v)); p.ultima = t; p.vistas++;
+        p.pos = p.pos.map((v, i) => v + SUAV * (o[i] - v)); p.ultima = t; p.vistas++; p.retenida = false;
+        if (dist3(p.pos, p.ancla) > 0.25) { p.ancla = p.pos.slice(); p.tMov = t; }
+        if (dist3(p.pos, p.origen) > 0.5) p.seMovio = true;
+        if (t - p.inicio >= CONFIRMAR && p.vistas >= 3) p.confirmada = true;
       }
     }
-    for (const o of libres) E.pistas.push({ id: sigId++, pos: o.slice(), inicio: t, ultima: t, vistas: 1 });
-    E.pistas = E.pistas.filter((p) => t - p.ultima <= OLVIDAR);
-    const conf = E.pistas.filter((p) => t - p.inicio >= CONFIRMAR && p.vistas >= 3 && t - p.ultima <= 0.6);
+    for (const o of libres) E.pistas.push({ id: sigId++, pos: o.slice(), inicio: t, ultima: t, vistas: 1,
+      ancla: o.slice(), origen: o.slice(), tMov: t, seMovio: false, confirmada: false, retenida: false });
+    // Una persona confirmada que estaba quieta y el radar dejó de reportar lejos del borde sigue contando
+    // ("retenida"). Para no retener reflejos, debe haberse movido antes o haberse visto al menos 8 s.
+    for (const p of E.pistas) {
+      if (!p.retenida && t - p.ultima > OLVIDAR && p.confirmada && (p.seMovio || p.ultima - p.inicio >= 8)
+          && p.ultima - p.tMov >= RETENER_QUIETA && lejosDelBorde([0, ...p.pos])) p.retenida = true;
+    }
+    E.pistas = E.pistas.filter((p) => p.retenida || t - p.ultima <= OLVIDAR);
+    const ret = E.pistas.filter((p) => p.retenida);
+    while (ret.length && E.pistas.length > MAX_PERSONAS + 2) { const v = ret.shift(); E.pistas = E.pistas.filter((p) => p !== v); }
+    const conf = E.pistas.filter((p) => p.retenida || (t - p.inicio >= CONFIRMAR && p.vistas >= 3 && t - p.ultima <= 0.6))
+      .slice(0, MAX_PERSONAS);
 
     E.hist.push([t, conf.length]);
     while (E.hist.length && t - E.hist[0][0] > VENT_CONTEO) E.hist.shift();
