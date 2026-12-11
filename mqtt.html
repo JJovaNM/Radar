@@ -317,7 +317,12 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
   const ALCANCE = 3.0, SIN_PERSONA = 2.0, RECORRIDO = 10;
   // Movimiento: se compara la posición mediana de los últimos 0.6 s con la de hace 1.2 a 1.8 s. La mediana ignora
   // los saltos sueltos del radar, que antes hacían parecer que una persona quieta se movía.
-  const MOV_UMBRAL = { alta: 0.12, normal: 0.20, baja: 0.30 }, MOV_AHORA = 0.6, MOV_ANTES = [1.8, 1.2];
+  // Se compara la mediana del último segundo con la de hace 2 a 3 s, y el cambio debe durar MOV_SOSTENIDO s
+  // (o ser el doble del umbral) para contar como movimiento: un salto suelto del radar ya no reinicia el conteo.
+  const MOV_UMBRAL = { alta: 0.12, normal: 0.20, baja: 0.30 }, MOV_AHORA = 1.0, MOV_ANTES = [3.0, 2.0], MOV_SOSTENIDO = 0.5;
+  // El LD6002B deja de reportar a una persona totalmente inmóvil a los pocos segundos. Si estaba quieta y
+  // desaparece lejos del borde del área, se conserva en su último lugar ("retenida") y el conteo sigue.
+  const RETENER_QUIETA = 1.5, BORDE_ANGULO = 50;
   const SALTO_MAX = 0.8, CONFIRMAR = 0.5, OLVIDAR = 1.2, SUAV = 0.35, VENT_CONTEO = 1.5;
   const SIN_DATOS = 3.0, N_SEG = 24;
   // ---------- Posible caída (experimental: calibrar con el radar real) ----------
@@ -352,7 +357,7 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
   function reiniciar() {
     Object.assign(E, { pistas: [], principal: null, posiciones: [], hist: [], presente: false, moviendose: false,
       ultimoObj: null, ultimoMov: null, personas: 0, otros: [], entradas: 0, alerta: false,
-      caidaDetectada: null, alertaCaida: false, pulso: null, resp: null, ultimoDato: null });
+      caidaDetectada: null, alertaCaida: false, retenida: false, movDesde: null, pulso: null, resp: null, ultimoDato: null });
   }
   reiniciar();
 
@@ -381,11 +386,16 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
 
     let prin = conf.find((p) => p.id === E.principal);
     if (!prin && conf.length) {
-      prin = conf.reduce((a, b) => (a.inicio <= b.inicio ? a : b));
-      if (E.principal !== null) { E.posiciones = []; E.ultimoMov = t; }
+      // Si el radar le cambia el número a la persona pero sigue en el mismo lugar, es la misma persona.
+      const u = E.posiciones.length ? E.posiciones[E.posiciones.length - 1].slice(1) : null;
+      prin = u ? conf.reduce((a, b) => (dist3(a.pos, u) <= dist3(b.pos, u) ? a : b))
+               : conf.reduce((a, b) => (a.inicio <= b.inicio ? a : b));
+      const misma = u && dist3(prin.pos, u) <= SALTO_MAX;
+      if ((E.principal !== null || E.retenida) && !misma) { E.posiciones = []; E.ultimoMov = t; }
       E.principal = prin.id;
     }
     if (prin) {
+      E.retenida = false;
       if (!E.presente) { E.presente = true; E.entradas++; E.ultimoMov = t; }
       E.ultimoObj = t;
       E.posiciones.push([t, ...prin.pos]);
@@ -404,14 +414,32 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
   }
   const alturaMed = (pos, t1, t2) => { const m = medianaPos(pos, t1, t2); return m ? altura([0, ...m]) : null; };
 
+  // ¿La última posición está lejos del borde del área del radar? (si está en el borde, probablemente salió)
+  function lejosDelBorde(p) {
+    if (!p) return false;
+    if (cfg.montaje === "techo") return Math.hypot(p[1], p[2]) < ALCANCE * 0.8;
+    const ang = Math.atan2(Math.abs(p[1]), Math.abs(p[3])) * 180 / Math.PI;
+    return ang < BORDE_ANGULO && Math.hypot(p[1], p[3]) < ALCANCE - 0.3;
+  }
+
   function actualizar(t) {
-    if (E.presente && (E.ultimoObj === null || t - E.ultimoObj > SIN_PERSONA)) {
+    if (E.retenida) {                // sigue en su último lugar: se repite esa posición para el mapa y el conteo
+      const u = E.posiciones[E.posiciones.length - 1];
+      if (u && t - u[0] >= 0.2) E.posiciones.push([t, ...u.slice(1)]);
+    }
+    if (E.presente && !E.retenida && (E.ultimoObj === null || t - E.ultimoObj > SIN_PERSONA)) {
       // Si iba cayendo y el radar dejó de verla (quedó en el piso, fuera de su vista), la caída se confirma.
       const ult = E.posiciones.filter((p) => p[0] >= E.ultimoObj - CAIDA_VENTANA);
       const hA = alturaMed(ult, E.ultimoObj - CAIDA_VENTANA, E.ultimoObj - 0.6), hB = alturaMed(ult, E.ultimoObj - 0.4, E.ultimoObj);
       const bajando = hA !== null && hB !== null && hA - hB > CAIDA_BAJADA / 2;
       const cayo = cfg.caida && (E.alertaCaida || E.caidaDetectada !== null || bajando);
-      Object.assign(E, { presente: false, moviendose: false, personas: 0, otros: [], principal: null, posiciones: [],
+      const ultima = E.posiciones[E.posiciones.length - 1];
+      if (!cayo && !E.moviendose && quieto(t) >= RETENER_QUIETA && lejosDelBorde(ultima)) {
+        E.retenida = true; E.principal = null; E.otros = [];
+        if (ultima) E.posiciones.push([t, ...ultima.slice(1)]);
+        return;
+      }
+      Object.assign(E, { retenida: false, presente: false, moviendose: false, personas: 0, otros: [], principal: null, posiciones: [],
         alerta: cayo, alertaCaida: cayo, caidaDetectada: null });
       if (cayo) iniciarAlarma(); else detenerAlarma();
     }
@@ -439,7 +467,12 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
     const pAntes = medianaPos(E.posiciones, t - MOV_ANTES[0], t - MOV_ANTES[1]);
     if (pAhora && pAntes) {
       const d = dist3(pAhora, pAntes), u = MOV_UMBRAL[cfg.sensibilidad] || MOV_UMBRAL.normal;
-      E.moviendose = E.moviendose ? d > u * 0.6 : d > u;     // histéresis: no parpadea en el límite
+      if (E.moviendose) E.moviendose = d > u * 0.6;          // histéresis: no parpadea en el límite
+      else if (d > u) {
+        if (E.movDesde === null) E.movDesde = t;
+        if (d > 2 * u || t - E.movDesde >= MOV_SOSTENIDO) E.moviendose = true;
+      }
+      if (d <= u) E.movDesde = null;
       if (E.moviendose) E.ultimoMov = t;
     }
     const q = quieto(t);
@@ -726,7 +759,7 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--brand); 
       else if (!E.presente) { titulo = "Sin persona"; sub = "No hay nadie en el área del radar."; }
       else if (E.alerta) { e = "alerta"; titulo = "¡Alerta! Inmóvil"; sub = `Lleva ${fmt(quieto(t))} sin moverse.`; }
       else if (E.moviendose) { e = "mov"; titulo = "En movimiento"; sub = "Persona detectada y moviéndose."; }
-      else { e = "quieto"; titulo = "Persona quieta"; sub = "Persona detectada sin moverse."; }
+      else { e = "quieto"; titulo = "Persona quieta"; sub = E.retenida ? "Sin moverse en su último lugar (el radar ya no detecta movimiento)." : "Persona detectada sin moverse."; }
     } else if (!radarEnLinea && conectado()) { sub = "El ESP32 no está en línea (apagado o sin Wi-Fi)."; }
     const v = $("visor"); v.dataset.e = e; v.classList.toggle("alerta", e === "alerta");
     $("estadoTitulo").textContent = titulo; $("estadoSub").textContent = sub;
