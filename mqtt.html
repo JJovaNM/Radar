@@ -3,122 +3,117 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SENTIO v3 · Centro de Cuidado Inteligente</title>
-<meta name="theme-color" content="#0F172A">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<title>SENTIO · Monitoreo sin contacto</title>
+<meta name="theme-color" content="#0B1020">
 <style>
 :root {
-  --bg: #F1F5F9; --card: #FFFFFF; --card-alt: #F8FAFC; --ink: #0F172A; --muted: #64748B; --border: #E2E8F0;
-  --accent: #2563EB; --accent-fg: #FFFFFF;
-  --ok: #10B981; --ok-bg: #ECFDF5;
-  --rest: #6366F1; --rest-bg: #EEF2FF;
-  --alert: #EF4444; --alert-bg: #FEF2F2;
-  --radar-bg: #0B1120; --radar-grid: rgba(148, 163, 184, 0.16);
-  --font: "Plus Jakarta Sans", system-ui, sans-serif;
-  --mono: "JetBrains Mono", monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #090D16; --card: #111827; --card-alt: #1E293B; --ink: #F8FAFC; --muted: #94A3B8; --border: #1E293B;
-    --accent: #3B82F6; --ok-bg: rgba(16, 185, 129, 0.12); --rest-bg: rgba(99, 102, 241, 0.12); --alert-bg: rgba(239, 68, 68, 0.15);
-  }
+  --bg: #0B1020; --card: #121A31; --card-alt: #182342; --ink: #F1F5F9; --muted: #94A3B8; --border: rgba(148,163,184,0.16);
+  --accent: #3B82F6; --ok: #22C55E; --rest: #818CF8; --alert: #EF4444;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
-  margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.5;
+  margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.45;
   padding: 16px max(16px, env(safe-area-inset-left)) 36px max(16px, env(safe-area-inset-right));
 }
-.wrap { max-width: 720px; margin: 0 auto; display: grid; gap: 16px; }
+.wrap { max-width: 560px; margin: 0 auto; display: grid; gap: 14px; }
 
-.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .brand { display: flex; align-items: center; gap: 10px; }
-.brand-badge { width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg, #2563EB, #06B6D4);
-  display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 1.1rem; box-shadow: 0 4px 12px rgba(37,99,235,0.3); }
-.brand-name { font-weight: 800; font-size: 1.25rem; letter-spacing: 0.06em; }
-.brand-tag { font-size: 0.72rem; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent);
-  padding: 2px 8px; border-radius: 999px; }
-.conn-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
-  background: var(--card); border: 1px solid var(--border); font-size: 0.8rem; font-weight: 600; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: #94A3B8; }
-.conn-pill[data-s="ok"] .dot { background: var(--ok); box-shadow: 0 0 0 4px var(--ok-bg); }
-.conn-pill[data-s="mal"] .dot { background: var(--alert); }
+.brand-logo { width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg, #2563EB, #60A5FA);
+  display: grid; place-items: center; font-weight: 800; color: #0B1020; font-size: 1.15rem; }
+.brand-title { font-weight: 800; font-size: 1.25rem; letter-spacing: 0.14em; }
+.top-actions { display: flex; gap: 8px; }
+.pill-btn { background: var(--card); border: 1px solid var(--border); color: var(--ink); font: inherit; font-weight: 600;
+  font-size: 0.86rem; padding: 8px 14px; border-radius: 999px; cursor: pointer; }
 
-.sos-banner { background: var(--alert); color: #fff; border-radius: 20px; padding: 18px; display: grid; gap: 12px;
-  box-shadow: 0 12px 28px rgba(239, 68, 68, 0.35); }
-.sos-banner h2 { margin: 0; font-size: 1.2rem; font-weight: 800; }
+.status-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.84rem; }
+.conn-txt { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-weight: 600; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: #64748B; }
+.conn-txt[data-s="ok"] .dot { background: var(--ok); box-shadow: 0 0 0 4px rgba(34,197,94,0.18); }
+.conn-txt[data-s="mal"] .dot { background: var(--alert); }
+.signal-pill { padding: 4px 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); color: var(--muted); font-size: 0.78rem; }
+
+.sos-banner { background: var(--alert); color: #fff; border-radius: 20px; padding: 18px; display: grid; gap: 12px; }
+.sos-banner h2 { margin: 0; font-size: 1.2rem; }
 .sos-banner p { margin: 0; font-size: 0.92rem; opacity: 0.95; }
 .sos-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-.hero { background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 20px;
-  display: flex; align-items: center; justify-content: space-between; gap: 16px; transition: border-color .25s, background .25s; }
-.hero[data-e="mov"] { border-color: var(--ok); background: linear-gradient(to right, var(--ok-bg), var(--card) 55%); }
-.hero[data-e="quieto"] { border-color: var(--rest); background: linear-gradient(to right, var(--rest-bg), var(--card) 55%); }
-.hero[data-e="alerta"] { border-color: var(--alert); background: linear-gradient(to right, var(--alert-bg), var(--card) 55%); }
-.hero-status { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
-.hero-title { margin: 2px 0 4px; font-size: 1.65rem; font-weight: 800; line-height: 1.15; }
-.hero-sub { margin: 0; font-size: 0.9rem; color: var(--muted); }
-.hero-ring { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; font-size: 1.5rem;
-  background: var(--card-alt); border: 1px solid var(--border); flex: none; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 18px; display: grid; gap: 14px; }
+.hero-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.state-row { display: flex; align-items: center; gap: 10px; }
+.state-dot { width: 12px; height: 12px; border-radius: 50%; background: #64748B; }
+.card[data-e="mov"] .state-dot { background: var(--ok); }
+.card[data-e="quieto"] .state-dot { background: var(--rest); }
+.card[data-e="alerta"] .state-dot { background: var(--alert); }
+.state-title { margin: 0; font-size: 1.55rem; font-weight: 800; }
+.state-sub { margin: 4px 0 0; color: var(--muted); font-size: 0.92rem; }
+.mount-badge { padding: 5px 11px; border-radius: 999px; background: var(--card-alt); border: 1px solid var(--border);
+  font-family: var(--mono); font-size: 0.74rem; color: var(--muted); white-space: nowrap; }
 
-.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.kpi { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 14px 16px; }
-.kpi-lbl { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
-.kpi-val { display: block; margin-top: 4px; font-family: var(--mono); font-size: 1.55rem; font-weight: 700; }
+#mapa { width: 100%; display: block; aspect-ratio: 16 / 10; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.8rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ldot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+.seg-wrap { display: grid; gap: 8px; }
+.seg-meta { display: flex; justify-content: space-between; font-size: 0.84rem; color: var(--muted); }
+.seg-meta b { color: var(--ink); font-family: var(--mono); }
+.seg-bar { display: grid; grid-template-columns: repeat(20, 1fr); gap: 4px; }
+.seg { height: 10px; border-radius: 4px; background: rgba(148,163,184,0.16); }
+.seg.on { background: var(--rest); }
+.seg.warn { background: var(--alert); }
+
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--card); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; }
+.kpi { padding: 14px 16px; border-right: 1px solid var(--border); }
+.kpi:last-child { border-right: none; }
+.kpi-lbl { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; }
+.kpi-val { display: block; margin-top: 6px; font-size: 1.65rem; font-weight: 800; font-family: var(--mono); }
 .kpi-val small { font-size: 0.55em; color: var(--muted); margin-left: 2px; }
 
-.radar-card { background: var(--radar-bg); border-radius: 22px; padding: 16px; color: #F8FAFC; border: 1px solid rgba(255,255,255,0.08); }
-.radar-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.8rem; color: #94A3B8; }
-#mapa { width: 100%; display: block; aspect-ratio: 16 / 9; }
-.progress-wrap { margin-top: 10px; }
-.progress-meta { display: flex; justify-content: space-between; font-size: 0.78rem; color: #94A3B8; margin-bottom: 6px; }
-.progress-bar { height: 8px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; }
-.progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #6366F1, #EF4444); transition: width .3s; }
+.sec-title { margin: 0; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; }
+.log-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 0.9rem; }
+.log-list li { display: flex; align-items: flex-start; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.log-list li:last-child { border-bottom: none; padding-bottom: 0; }
+.log-time { font-family: var(--mono); font-size: 0.82rem; color: var(--muted); white-space: nowrap; }
 
-.card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 18px; display: grid; gap: 12px; }
-.card-head { display: flex; justify-content: space-between; align-items: center; }
-.card-title { margin: 0; font-size: 1rem; font-weight: 700; }
-.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-@media (max-width: 520px) { .form-grid, .kpis { grid-template-columns: 1fr; } .sos-btns { grid-template-columns: 1fr; } }
-label { display: grid; gap: 5px; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
-input, select { font: inherit; font-size: 0.92rem; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border);
-  background: var(--card-alt); color: var(--ink); min-height: 42px; width: 100%; }
-.btn { font: inherit; font-weight: 700; font-size: 0.88rem; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--border);
-  background: var(--card-alt); color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; min-height: 42px; }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-.btn.telegram { background: #0284C7; border-color: #0284C7; color: #fff; }
-.btn.white { background: #fff; border-color: #fff; color: #0F172A; }
-.btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
-.hint { margin: 0; font-size: 0.82rem; color: var(--muted); }
-.log-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 0.86rem; }
-.log-list li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--card-alt); }
-.log-time { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); }
-.check-row { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 500; cursor: pointer; }
+.cfg-title { margin: 0; font-size: 1.15rem; font-weight: 700; }
+label { display: grid; gap: 6px; font-size: 0.86rem; color: var(--muted); }
+input, select { font: inherit; font-size: 0.95rem; padding: 11px 13px; border-radius: 14px; border: 1px solid var(--border);
+  background: var(--card-alt); color: var(--ink); width: 100%; min-height: 44px; }
+.check-row { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 0.92rem; cursor: pointer; }
 .check-row input { width: 18px; height: 18px; min-height: auto; accent-color: var(--accent); }
+.btn { font: inherit; font-weight: 700; font-size: 0.92rem; padding: 11px 16px; border-radius: 14px; border: 1px solid var(--border);
+  background: var(--card-alt); color: var(--ink); cursor: pointer; text-align: center; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.white { background: #fff; border-color: #fff; color: #0B1020; }
+.btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hint { margin: 0; font-size: 0.84rem; color: var(--muted); }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="topbar">
     <div class="brand">
-      <div class="brand-badge">S</div>
-      <div>
-        <span class="brand-name">SENTIO</span>
-        <span class="brand-tag">v3.0</span>
-      </div>
+      <div class="brand-logo">S</div>
+      <span class="brand-title">SENTIO</span>
     </div>
-    <div id="connPill" class="conn-pill" data-s="espera">
-      <span class="dot"></span>
-      <span id="connTxt">Conectando…</span>
+    <div class="top-actions">
+      <button id="btnPausar" class="pill-btn" type="button">Pausar</button>
     </div>
   </header>
 
+  <div class="status-row">
+    <span id="connTxt" class="conn-txt" data-s="espera"><span class="dot"></span><span id="connLbl">Conectando…</span></span>
+    <span id="sigPill" class="signal-pill">Esperando señal</span>
+  </div>
+
   <section id="sosBanner" class="sos-banner" hidden role="alert">
     <div>
-      <h2 id="sosTitle">¡Alerta de cuidado activada!</h2>
-      <p id="sosDesc">Se detectó inmovilidad prolongada o caída en la habitación.</p>
+      <h2 id="sosTitle">¡Alerta de inmovilidad!</h2>
+      <p id="sosDesc">La persona permanece sin movimiento más tiempo del configurado.</p>
     </div>
     <div class="sos-btns">
       <button id="btnSilenciar" class="btn white" type="button">Estoy bien · Silenciar</button>
@@ -126,102 +121,83 @@ input, select { font: inherit; font-size: 0.92rem; padding: 10px 12px; border-ra
     </div>
   </section>
 
-  <section id="heroCard" class="hero" data-e="nadie">
-    <div>
-      <div class="hero-status">Estado en tiempo real</div>
-      <h1 id="heroTitle" class="hero-title">Esperando sensor</h1>
-      <p id="heroSub" class="hero-sub">Buscando lecturas del radar 60 GHz…</p>
+  <section id="heroCard" class="card" data-e="nadie">
+    <div class="hero-head">
+      <div>
+        <div class="state-row">
+          <span class="state-dot"></span>
+          <h1 id="heroTitle" class="state-title">Sin presencia</h1>
+        </div>
+        <p id="heroSub" class="state-sub">No se detectan personas en el área.</p>
+      </div>
+      <span id="mountBadge" class="mount-badge">sensor en pared</span>
     </div>
-    <div id="heroIcon" class="hero-ring">📡</div>
+
+    <canvas id="mapa"></canvas>
+
+    <div class="legend">
+      <span><i class="ldot" style="background:#22C55E"></i> En actividad</span>
+      <span><i class="ldot" style="background:#818CF8"></i> En reposo</span>
+      <span><i class="ldot" style="background:#EF4444"></i> Alerta</span>
+    </div>
+
+    <div class="seg-wrap">
+      <div class="seg-meta">
+        <span>Tiempo en reposo <b id="lblQuieto">0 s</b></span>
+        <span>Aviso a los <b id="lblUmbral">3 min</b></span>
+      </div>
+      <div id="segBar" class="seg-bar"></div>
+    </div>
   </section>
 
   <section class="kpis">
     <div class="kpi"><span class="kpi-lbl">Personas</span><b id="kpiPersonas" class="kpi-val">0</b></div>
     <div class="kpi"><span class="kpi-lbl">Distancia</span><b id="kpiDist" class="kpi-val">--</b></div>
-    <div class="kpi"><span class="kpi-lbl">En calma</span><b id="kpiQuieto" class="kpi-val">0 s</b></div>
-  </section>
-
-  <section class="radar-card">
-    <div class="radar-top">
-      <span>Mapa espacial (alcance 3 m)</span>
-      <span id="lblFiltro">Filtro anti-fantasmas activo</span>
-    </div>
-    <canvas id="mapa"></canvas>
-    <div class="progress-wrap">
-      <div class="progress-meta">
-        <span>Progreso hacia aviso automático</span>
-        <span id="lblUmbral">Aviso a los 3 min</span>
-      </div>
-      <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
-    </div>
-  </section>
-
-  <!-- Tarjeta de Alertas Telegram -->
-  <section class="card" id="cardTelegram">
-    <div class="card-head">
-      <h2 class="card-title">Notificaciones automáticas por Telegram</h2>
-      <span id="tgBadge" class="brand-tag">Bot API</span>
-    </div>
-    <p id="tgStatus" class="hint">El ESP32 enviará una notificación directa a tu Telegram si detecta inmovilidad prolongada.</p>
-    <div id="tgFormLocal" hidden>
-      <div class="form-grid">
-        <label>Token del Bot (@BotFather)
-          <input id="tgToken" type="text" placeholder="Ej. 7845129034:AAH...">
-        </label>
-        <label>Tu Chat ID (@userinfobot)
-          <input id="tgChatId" type="text" placeholder="Ej. 123456789">
-        </label>
-      </div>
-      <div class="btn-row" style="margin-top:10px;">
-        <button id="btnTgGuardar" class="btn primary" type="button">Guardar en sensor</button>
-        <button id="btnTgTest" class="btn telegram" type="button">Enviar Telegram de prueba</button>
-      </div>
-    </div>
-    <p id="tgRemoteHint" class="hint" hidden>Para configurar el Bot de Telegram en la memoria del sensor, conéctate al Wi-Fi <b>SENTIO</b> y abre <b>192.168.4.1</b>.</p>
+    <div class="kpi"><span class="kpi-lbl">Ingresos</span><b id="kpiIngresos" class="kpi-val">0</b></div>
   </section>
 
   <section class="card">
-    <h2 class="card-title">Historial de actividad</h2>
+    <h2 class="sec-title">Actividad reciente</h2>
     <ul id="logList" class="log-list">
-      <li><span class="log-time">--:--</span><span>Esperando actividad del radar…</span></li>
+      <li><span class="log-time">--:--</span><span>Esperando lecturas del sensor…</span></li>
     </ul>
   </section>
 
   <section class="card">
-    <h2 class="card-title">Ajustes del radar y red Wi-Fi</h2>
-    <div class="form-grid">
-      <label>Tiempo de inmovilidad para alertar
-        <select id="selUmbral">
-          <option value="30">30 segundos (solo pruebas)</option>
-          <option value="60">1 minuto</option>
-          <option value="180" selected>3 minutos (recomendado)</option>
-          <option value="300">5 minutos</option>
-          <option value="900">15 minutos</option>
-        </select>
-      </label>
-      <label>Ubicación del sensor
-        <select id="selMontaje">
-          <option value="pared">En pared o mesa (horizontal)</option>
-          <option value="techo">En el techo (mirando al suelo)</option>
-        </select>
-      </label>
-    </div>
-    <label class="check-row"><input id="chkSonido" type="checkbox" checked> Sonar alarma en este celular/PC</label>
-    <label class="check-row"><input id="chkCaida" type="checkbox"> Activar detección de caída (solo si el sensor está en alto)</label>
+    <h2 class="cfg-title">Configuración y Wi-Fi</h2>
+    <label>Avisar si la persona permanece inmóvil durante
+      <select id="selUmbral">
+        <option value="20">20 segundos (prueba rápida)</option>
+        <option value="60">1 minuto</option>
+        <option value="180" selected>3 minutos</option>
+        <option value="300">5 minutos</option>
+        <option value="900">15 minutos</option>
+      </select>
+    </label>
+    <label>Ubicación del sensor
+      <select id="selMontaje">
+        <option value="pared">En pared, mesa o repisa (frente a la habitación)</option>
+        <option value="techo">En el techo (mirando hacia abajo)</option>
+      </select>
+    </label>
+    <label>Teléfono de contacto para emergencias
+      <input id="inpTel" type="tel" value="911">
+    </label>
+    <label class="check-row"><input id="chkSonido" type="checkbox" checked> Activar alarma sonora y vibración</label>
+    <label class="check-row"><input id="chkCaida" type="checkbox"> Detección rápida de caída brusca</label>
 
-    <div id="zonaWifi" hidden style="border-top:1px solid var(--border);padding-top:12px;display:grid;gap:10px;">
-      <p id="wifiEstado" class="hint">Consultando estado Wi-Fi del sensor…</p>
-      <div class="form-grid">
-        <label>Red Wi-Fi con internet
-          <input id="wifiRed" type="text" list="wifiLista" placeholder="Nombre de tu Wi-Fi">
-          <datalist id="wifiLista"></datalist>
-        </label>
-        <label>Contraseña Wi-Fi
-          <input id="wifiClave" type="password" placeholder="Contraseña">
-        </label>
-      </div>
+    <div id="zonaWifi" hidden style="border-top:1px solid var(--border);padding-top:14px;display:grid;gap:12px;">
+      <h3 class="cfg-title" style="font-size:1rem;">Conectar sensor a Wi-Fi con internet</h3>
+      <p id="wifiEstado" class="hint">Consultando estado Wi-Fi…</p>
+      <label>Nombre de la red Wi-Fi
+        <input id="wifiRed" type="text" list="wifiLista" placeholder="Nombre de tu Wi-Fi">
+        <datalist id="wifiLista"></datalist>
+      </label>
+      <label>Contraseña
+        <input id="wifiClave" type="password" placeholder="Contraseña">
+      </label>
       <div class="btn-row">
-        <button id="wifiGuardar" class="btn primary" type="button">Conectar sensor a internet</button>
+        <button id="wifiGuardar" class="btn primary" type="button">Guardar y conectar</button>
         <button id="wifiBuscar" class="btn" type="button">Buscar redes</button>
       </div>
     </div>
@@ -246,73 +222,104 @@ input, select { font: inherit; font-size: 0.92rem; padding: 10px 12px; border-ra
   const horaTxt = () => new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
   const fmt = (s) => { s = Math.floor(s); return s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s` : `${s} s`; };
 
+  // Generar 20 segmentos de progreso
+  const segBar = $("segBar");
+  for (let i = 0; i < 20; i++) {
+    const d = document.createElement("div");
+    d.className = "seg";
+    segBar.appendChild(d);
+  }
+  const segs = Array.from(segBar.children);
+
   const cfg = {
-    umbral: Number(localStorage.getItem("s3.umbral") || 180),
-    montaje: localStorage.getItem("s3.montaje") || "pared",
-    sonido: localStorage.getItem("s3.sonido") !== "false",
-    caida: localStorage.getItem("s3.caida") === "true"
+    umbral: Number(localStorage.getItem("s2.umbral") || 180),
+    montaje: localStorage.getItem("s2.montaje") || "pared",
+    tel: localStorage.getItem("s2.tel") || "911",
+    sonido: localStorage.getItem("s2.sonido") !== "false",
+    caida: localStorage.getItem("s2.caida") === "true"
   };
   $("selUmbral").value = String(cfg.umbral);
   $("selMontaje").value = cfg.montaje;
+  $("inpTel").value = cfg.tel;
+  $("btnLlamar").href = "tel:" + cfg.tel;
   $("chkSonido").checked = cfg.sonido;
   $("chkCaida").checked = cfg.caida;
+  $("mountBadge").textContent = cfg.montaje === "techo" ? "sensor en techo" : "sensor en pared";
 
-  $("selUmbral").addEventListener("change", (e) => { cfg.umbral = Number(e.target.value); localStorage.setItem("s3.umbral", cfg.umbral); });
-  $("selMontaje").addEventListener("change", (e) => { cfg.montaje = e.target.value; localStorage.setItem("s3.montaje", cfg.montaje); });
-  $("chkSonido").addEventListener("change", (e) => { cfg.sonido = e.target.checked; localStorage.setItem("s3.sonido", cfg.sonido); });
-  $("chkCaida").addEventListener("change", (e) => { cfg.caida = e.target.checked; localStorage.setItem("s3.caida", cfg.caida); });
+  $("selUmbral").addEventListener("change", (e) => { cfg.umbral = Number(e.target.value); localStorage.setItem("s2.umbral", cfg.umbral); });
+  $("selMontaje").addEventListener("change", (e) => {
+    cfg.montaje = e.target.value; localStorage.setItem("s2.montaje", cfg.montaje);
+    $("mountBadge").textContent = cfg.montaje === "techo" ? "sensor en techo" : "sensor en pared";
+  });
+  $("inpTel").addEventListener("input", (e) => { cfg.tel = e.target.value.trim() || "911"; localStorage.setItem("s2.tel", cfg.tel); $("btnLlamar").href = "tel:" + cfg.tel; });
+  $("chkSonido").addEventListener("change", (e) => { cfg.sonido = e.target.checked; localStorage.setItem("s2.sonido", cfg.sonido); });
+  $("chkCaida").addEventListener("change", (e) => { cfg.caida = e.target.checked; localStorage.setItem("s2.caida", cfg.caida); });
+
+  let pausado = false;
+  $("btnPausar").addEventListener("click", () => {
+    pausado = !pausado;
+    $("btnPausar").textContent = pausado ? "Reanudar" : "Pausar";
+  });
 
   const logs = [];
   let lastLogKey = "";
-  function addLog(key, text) {
+  function addLog(key, color, text) {
     if (key === lastLogKey) return;
     lastLogKey = key;
-    logs.unshift({ h: horaTxt(), t: text });
+    logs.unshift({ h: horaTxt(), c: color, t: text });
     if (logs.length > 5) logs.pop();
-    $("logList").innerHTML = logs.map((l) => `<li><span class="log-time">${l.h}</span><span>${l.t}</span></li>`).join("");
+    $("logList").innerHTML = logs.map((l) => `<li><i class="ldot" style="background:${l.c};margin-top:5px;"></i><span class="log-time">${l.h}</span><span>${l.t}</span></li>`).join("");
   }
 
+  // Suavizado exponencial + filtro de mediana para evitar saltos estando quieto
   const bufferRaw = [];
-  function filtrarMediana(pt) {
+  let suave = null;
+  function filtrarPunto(pt) {
     bufferRaw.push(pt);
     if (bufferRaw.length > 5) bufferRaw.shift();
     const med = (idx) => {
       const arr = bufferRaw.map((p) => p[idx]).sort((a, b) => a - b);
       return arr[Math.floor(arr.length / 2)];
     };
-    return [med(0), med(1), med(2)];
+    const m = [med(0), med(1), med(2)];
+    if (!suave) suave = [...m];
+    else suave = [suave[0] * 0.65 + m[0] * 0.35, suave[1] * 0.65 + m[1] * 0.35, suave[2] * 0.65 + m[2] * 0.35];
+    return suave;
   }
 
   const E = {
-    presente: false, moviendose: false, personas: 0,
+    presente: false, moviendose: false, personas: 0, ingresos: 0,
     pos: null, trail: [], anclaMov: null, ultimoMov: 0,
     ultimoObj: 0, ultimoDato: 0, alerta: false,
     caidaRef: null, alertaCaida: false
   };
 
   function procesarPosiciones(t, objs) {
+    if (pausado) return;
     E.ultimoDato = t;
     if (!objs.length) return;
     E.ultimoObj = t;
     E.personas = Math.min(3, objs.length);
-    const limpio = filtrarMediana(objs[0]);
+    const limpio = filtrarPunto(objs[0]);
     E.pos = limpio;
     E.trail.push([t, ...limpio]);
     while (E.trail.length && t - E.trail[0][0] > 8) E.trail.shift();
 
     if (!E.presente) {
       E.presente = true;
-      E.anclaMov = limpio;
+      E.ingresos++;
+      E.anclaMov = [...limpio];
       E.ultimoMov = t;
-      addLog("in", "Presencia detectada en la habitación");
+      addLog("in", "#22C55E", "Persona detectada en la habitación");
     }
 
+    // Umbral de 0.38 m (38 cm): ignora respiración/jitter sentado y detecta caminar o levantarse
     const distAncla = Math.hypot(limpio[0] - E.anclaMov[0], limpio[1] - E.anclaMov[1], limpio[2] - E.anclaMov[2]);
-    if (distAncla > 0.28) {
-      E.anclaMov = limpio;
+    if (distAncla > 0.38) {
+      E.anclaMov = [...limpio];
       E.ultimoMov = t;
       E.moviendose = true;
-    } else if (t - E.ultimoMov > 2.5) {
+    } else if (t - E.ultimoMov > 2.2) {
       E.moviendose = false;
     }
 
@@ -320,7 +327,7 @@ input, select { font: inherit; font-size: 0.92rem; padding: 10px 12px; border-ra
       const ejeAltura = cfg.montaje === "techo" ? 3 : 2;
       const pIni = E.trail[0];
       const caidaAltura = pIni[ejeAltura] - limpio[ejeAltura - 1];
-      if (caidaAltura > 0.65 && E.caidaRef === null) {
+      if (caidaAltura > 0.70 && E.caidaRef === null) {
         E.caidaRef = { t, alt: limpio[ejeAltura - 1] };
       }
       if (E.caidaRef !== null) {
@@ -330,31 +337,32 @@ input, select { font: inherit; font-size: 0.92rem; padding: 10px 12px; border-ra
         } else if (t - E.caidaRef.t >= 4.0 && !E.alertaCaida) {
           E.alertaCaida = true;
           E.alerta = true;
-          dispararAlarma("¡Posible caída detectada!", "Se registró un descenso vertical brusco.");
-          addLog("caida", "¡Alerta! Posible caída detectada");
+          dispararAlarma("¡Posible caída detectada!", "Se registró un descenso brusco sin movimiento posterior.");
+          addLog("caida", "#EF4444", "¡Alerta! Posible caída detectada");
         }
       }
     }
   }
 
   function actualizarEstado(t) {
+    if (pausado) return;
     if (E.presente && t - E.ultimoObj > 2.5) {
       E.presente = false; E.moviendose = false; E.personas = 0; E.pos = null;
       E.trail = []; E.alerta = false; E.caidaRef = null; E.alertaCaida = false;
-      bufferRaw.length = 0;
+      bufferRaw.length = 0; suave = null;
       detenerAlarma();
-      addLog("out", "Habitación despejada");
+      addLog("out", "#818CF8", "Habitación despejada (sin presencia)");
     }
     if (!E.presente) return;
     const quieto = Math.max(0, t - E.ultimoMov);
     if (quieto >= cfg.umbral && !E.alerta) {
       E.alerta = true;
       dispararAlarma("¡Alerta de inmovilidad!", `La persona lleva ${fmt(quieto)} sin desplazarse.`);
-      addLog("inmov", `Alerta: sin movimiento durante ${fmt(quieto)}`);
+      addLog("inmov", "#EF4444", `Alerta: sin movimiento durante ${fmt(quieto)}`);
     } else if (quieto < cfg.umbral && !E.alertaCaida && E.alerta) {
       E.alerta = false;
       detenerAlarma();
-      addLog("ok", "Movimiento reanudado");
+      addLog("ok", "#22C55E", "Movimiento reanudado");
     }
   }
 
@@ -405,24 +413,25 @@ input, select { font: inherit; font-size: 0.92rem; padding: 10px 12px; border-ra
     detenerAlarma();
     E.alerta = false; E.alertaCaida = false; E.caidaRef = null;
     E.ultimoMov = ahora();
-    addLog("ack", "Alerta silenciada manualmente");
+    if (E.pos) E.anclaMov = [...E.pos];
+    addLog("ack", "#22C55E", "Alerta silenciada manualmente");
   });
 
   let ws = null, cliente = null, radarOnline = false;
   function iniciarConexion() {
     if (LOCAL) {
       ws = new WebSocket(`ws://${SENSOR}:81/`);
-      ws.onopen = () => { $("connPill").dataset.s = "ok"; $("connTxt").textContent = "Directo · Wi-Fi local"; };
+      ws.onopen = () => { $("connTxt").dataset.s = "ok"; $("connLbl").textContent = "Conexión directa · en vivo"; };
       ws.onmessage = (e) => { for (const l of String(e.data).split("\n")) if (l.trim()) procesarLinea(l); };
-      ws.onclose = () => { $("connPill").dataset.s = "mal"; $("connTxt").textContent = "Reconectando…"; setTimeout(iniciarConexion, 2000); };
+      ws.onclose = () => { $("connTxt").dataset.s = "mal"; $("connLbl").textContent = "Reconectando…"; setTimeout(iniciarConexion, 2000); };
       return;
     }
     const s = document.createElement("script");
     s.src = LIB_MQTT;
     s.onload = () => {
-      cliente = mqtt.connect(BROKER, { clientId: "sentio3-" + Math.random().toString(16).slice(2, 8), clean: true, reconnectPeriod: 3000 });
+      cliente = mqtt.connect(BROKER, { clientId: "sentio2-" + Math.random().toString(16).slice(2, 8), clean: true, reconnectPeriod: 3000 });
       cliente.on("connect", () => {
-        $("connPill").dataset.s = "ok"; $("connTxt").textContent = "Nube MQTT · En vivo";
+        $("connTxt").dataset.s = "ok"; $("connLbl").textContent = "Conectado por internet · en vivo";
         cliente.subscribe([TEMA + "/datos", TEMA + "/estado"]);
       });
       cliente.on("message", (t, msg) => {
@@ -430,7 +439,7 @@ input, select { font: inherit; font-size: 0.92rem; padding: 10px 12px; border-ra
         if (t === TEMA + "/datos") { for (const l of txt.split("\n")) if (l.trim()) procesarLinea(l); }
         else if (t === TEMA + "/estado") radarOnline = txt.trim() === "en linea";
       });
-      cliente.on("offline", () => { $("connPill").dataset.s = "mal"; $("connTxt").textContent = "Sin internet"; });
+      cliente.on("offline", () => { $("connTxt").dataset.s = "mal"; $("connLbl").textContent = "Sin internet"; });
     };
     document.head.appendChild(s);
   }
@@ -445,37 +454,41 @@ input, select { font: inherit; font-size: 0.92rem; padding: 10px 12px; border-ra
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, r.width, r.height);
 
-    const ox = r.width / 2, oy = r.height - 16;
-    const esc = Math.min(r.width / 6.4, (r.height - 24) / 3.2);
+    const ox = r.width / 2, oy = r.height - 24;
+    const esc = Math.min(r.width / 6.3, (r.height - 38) / 3.2);
     const R = 3 * esc;
 
     ctx.fillStyle = "rgba(59, 130, 246, 0.08)";
     ctx.beginPath(); ctx.moveTo(ox, oy); ctx.arc(ox, oy, R, -Math.PI * 5 / 6, -Math.PI / 6); ctx.closePath(); ctx.fill();
 
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.2)"; ctx.lineWidth = 1;
-    ctx.font = "11px 'JetBrains Mono', monospace"; ctx.fillStyle = "#64748B";
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.22)"; ctx.lineWidth = 1;
+    ctx.font = "11px monospace"; ctx.fillStyle = "#64748B";
     for (const m of [1, 2, 3]) {
-      ctx.beginPath(); ctx.arc(ox, oy, m * esc, Math.PI, 2 * Math.PI); ctx.stroke();
-      ctx.fillText(`${m}m`, ox + m * esc - 22, oy - 4);
+      ctx.beginPath(); ctx.arc(ox, oy, m * esc, -Math.PI * 5 / 6, -Math.PI / 6); ctx.stroke();
+      ctx.fillText(`${m} m`, ox + m * esc * 0.85 - 10, oy - m * esc * 0.12);
+    }
+    for (const deg of [-60, -30, 0, 30, 60]) {
+      const a = (deg - 90) * Math.PI / 180;
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + R * Math.cos(a), oy + R * Math.sin(a)); ctx.stroke();
+      ctx.fillText(`${Math.abs(deg)}°`, ox + (R + 12) * Math.cos(a) - 10, oy + (R + 12) * Math.sin(a) + 4);
     }
 
-    ctx.fillStyle = "#3B82F6";
-    ctx.beginPath(); ctx.arc(ox, oy, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#F97316";
+    ctx.fillRect(ox - 14, oy - 3, 28, 6);
 
     if (E.presente && E.pos) {
       const vIdx = cfg.montaje === "techo" ? 1 : 2;
       const px = ox + E.pos[0] * esc;
       const py = oy - Math.abs(E.pos[vIdx]) * esc;
-      const color = E.alerta ? "#EF4444" : E.moviendose ? "#10B981" : "#6366F1";
+      const color = E.alerta ? "#EF4444" : E.moviendose ? "#22C55E" : "#818CF8";
 
-      const pulso = (t * 0.8) % 1;
-      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.globalAlpha = 1 - pulso;
-      ctx.beginPath(); ctx.arc(px, py, 10 + 16 * pulso, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.globalAlpha = 0.35;
+      ctx.beginPath(); ctx.arc(px, py, 16, 0, Math.PI * 2); ctx.stroke();
       ctx.globalAlpha = 1;
 
       ctx.fillStyle = color;
-      ctx.beginPath(); ctx.arc(px, py, 9, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#0B1120"; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(px, py, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#0B1020"; ctx.lineWidth = 2.5; ctx.stroke();
     }
   }
 
@@ -483,41 +496,39 @@ input, select { font: inherit; font-size: 0.92rem; padding: 10px 12px; border-ra
     const t = ahora();
     actualizarEstado(t);
     const hayDatos = E.ultimoDato > 0 && (t - E.ultimoDato) < 3.5;
+    $("sigPill").textContent = hayDatos ? "Señal óptima" : (radarOnline ? "Sensor en espera" : "Sin señal");
 
     const hero = $("heroCard");
-    if (!hayDatos) {
+    if (!E.presente) {
       hero.dataset.e = "nadie";
-      $("heroTitle").textContent = radarOnline ? "Sensor listo" : "Esperando señal";
-      $("heroSub").textContent = "Verifica la alimentación del radar HLK-LD6002B.";
-      $("heroIcon").textContent = "📡";
-    } else if (!E.presente) {
-      hero.dataset.e = "nadie";
-      $("heroTitle").textContent = "Habitación libre";
-      $("heroSub").textContent = "Sin presencia detectada en el área.";
-      $("heroIcon").textContent = "🛡️";
+      $("heroTitle").textContent = "Sin presencia";
+      $("heroSub").textContent = "No se detectan personas en el área.";
     } else if (E.alerta) {
       hero.dataset.e = "alerta";
       $("heroTitle").textContent = E.alertaCaida ? "¡Posible caída!" : "¡Sin movimiento!";
-      $("heroSub").textContent = "Se activó el protocolo de alerta.";
-      $("heroIcon").textContent = "🚨";
+      $("heroSub").textContent = "Tiempo máximo de quietud superado.";
     } else if (E.moviendose) {
       hero.dataset.e = "mov";
-      $("heroTitle").textContent = "Persona en actividad";
+      $("heroTitle").textContent = "En actividad";
       $("heroSub").textContent = "Desplazamiento normal detectado.";
-      $("heroIcon").textContent = "🚶";
     } else {
       hero.dataset.e = "quieto";
-      $("heroTitle").textContent = "Persona en reposo";
-      $("heroSub").textContent = "Presente y estable (filtro anti-ruido activo).";
-      $("heroIcon").textContent = "🧘";
+      $("heroTitle").textContent = "En reposo";
+      $("heroSub").textContent = "Persona presente y tranquila.";
     }
 
     const q = E.presente ? Math.max(0, t - E.ultimoMov) : 0;
+    $("lblQuieto").textContent = fmt(q);
+    $("lblUmbral").textContent = fmt(cfg.umbral);
+    const pct = E.presente ? Math.min(1, q / cfg.umbral) : 0;
+    const activos = Math.round(pct * segs.length);
+    segs.forEach((s, i) => {
+      s.className = "seg" + (i < activos ? (pct >= 0.85 ? " warn" : " on") : "");
+    });
+
     $("kpiPersonas").textContent = String(E.presente ? E.personas : 0);
     $("kpiDist").innerHTML = E.presente && E.pos ? `${Math.hypot(...E.pos).toFixed(2)}<small>m</small>` : "--";
-    $("kpiQuieto").textContent = fmt(q);
-    $("lblUmbral").textContent = `Aviso a los ${fmt(cfg.umbral)}`;
-    $("progressFill").style.width = `${E.presente ? Math.min(100, (q / cfg.umbral) * 100) : 0}%`;
+    $("kpiIngresos").textContent = String(E.ingresos);
 
     dibujarRadar(t);
     requestAnimationFrame(loop);
@@ -526,42 +537,14 @@ input, select { font: inherit; font-size: 0.92rem; padding: 10px 12px; border-ra
 
   if (LOCAL) {
     $("zonaWifi").hidden = false;
-    $("tgFormLocal").hidden = false;
-
-    async function cargarConfigLocal() {
+    async function cargarWifi() {
       try {
         const w = await (await fetch(`http://${SENSOR}/wifi`)).json();
-        $("wifiEstado").innerHTML = w.internet ? `Conectado a internet vía <b>${w.red}</b>.` : (w.red ? `Intentando conectar a <b>${w.red}</b>…` : "Sin Wi-Fi externo configurado.");
+        $("wifiEstado").innerHTML = w.internet ? `Conectado a internet por «<b>${w.red}</b>».` : (w.red ? `Intentando conectar a «<b>${w.red}</b>»…` : "Sin red externa configurada.");
         if (w.red) $("wifiRed").value = w.red;
-
-        const tg = await (await fetch(`http://${SENSOR}/telegram`)).json();
-        if (tg.chatId) $("tgChatId").value = tg.chatId;
-        if (tg.tieneToken) $("tgToken").placeholder = "•••••••• (guardado)";
-        $("tgBadge").textContent = tg.listo ? "Activo" : "Pendiente";
       } catch {}
     }
-    cargarConfigLocal();
-
-    $("btnTgGuardar").addEventListener("click", async () => {
-      const body = new URLSearchParams({
-        token: $("tgToken").value.trim(),
-        chatId: $("tgChatId").value.trim(),
-        minutos: String(Math.max(1, Math.round(cfg.umbral / 60)))
-      });
-      const r = await fetch(`http://${SENSOR}/telegram`, { method: "POST", body });
-      $("tgStatus").textContent = r.ok ? "Token y Chat ID guardados en el sensor." : "Error al guardar.";
-    });
-
-    $("btnTgTest").addEventListener("click", async () => {
-      $("btnTgTest").disabled = true;
-      $("tgStatus").textContent = "Enviando notificación de prueba a Telegram…";
-      try {
-        const r = await fetch(`http://${SENSOR}/telegram/test`, { method: "POST" });
-        const j = await r.json();
-        $("tgStatus").textContent = j.ok ? "¡Listo! Revisa tu Telegram, ya debió llegar el mensaje." : (j.error || "No se pudo enviar.");
-      } catch { $("tgStatus").textContent = "Error de comunicación con el sensor."; }
-      $("btnTgTest").disabled = false;
-    });
+    cargarWifi();
 
     $("wifiBuscar").addEventListener("click", async () => {
       $("wifiBuscar").textContent = "Buscando…";
@@ -584,8 +567,6 @@ input, select { font: inherit; font-size: 0.92rem; padding: 10px 12px; border-ra
         setTimeout(() => { location.href = URL_PUBLICA; }, 4000);
       }
     });
-  } else {
-    $("tgRemoteHint").hidden = false;
   }
 
   iniciarConexion();
